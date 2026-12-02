@@ -57,8 +57,15 @@ function setBusy(value) {
   list.setAttribute("aria-busy", String(value));
 }
 
+function defaultServiceName(service) {
+  return (service.name || String(service.id))
+    .replace(/-+/g, " ")
+    .trim()
+    .replace(/(^|\s)(\p{L})/gu, (_, space, letter) => space + letter.toUpperCase());
+}
+
 function serviceName(service) {
-  return service.customName || service.name || String(service.id);
+  return service.customName || defaultServiceName(service);
 }
 
 function field(label, value, placeholder) {
@@ -73,7 +80,7 @@ function field(label, value, placeholder) {
 
 function settings(service) {
   const form = element("form", "settings");
-  const defaultName = service.name || String(service.id);
+  const defaultName = defaultServiceName(service);
   const defaultUrl = service.url || "";
   const name = field("Display name", serviceName(service), defaultName);
   const url = field("Launch link", service.customUrl || defaultUrl, defaultUrl || "Enter a URL");
