@@ -9,11 +9,14 @@
   <link rel="apple-touch-icon" href="/assets/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/background.css">
   <script src="/vendor/a11y-dialog.js" defer></script>
   <script src="/app.js" defer></script>
   <script src="/stats.js" defer></script>
+  <script src="/background.js" defer></script>
 </head>
 <body>
+  <div id="dashboard-background" aria-hidden="true"></div>
   <header class="top">
     <button id="manage" class="edit" type="button" aria-label="Edit services" aria-pressed="false" title="Edit services"><span class="pencil" aria-hidden="true"></span></button>
   </header>

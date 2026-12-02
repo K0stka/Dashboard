@@ -14,7 +14,6 @@
 body {
   margin: 0;
   min-height: 100dvh;
-  background: repeating-linear-gradient(128deg, transparent 0 42px, #96a6ee0b 43px 44px, transparent 45px 85px);
 }
 [hidden] { display: none !important; }
 button, input { font: inherit; }
