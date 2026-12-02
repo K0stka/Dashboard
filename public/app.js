@@ -9,6 +9,7 @@ const sync = document.querySelector("#sync");
 const errorNotice = document.querySelector("#error");
 const count = document.querySelector("#count");
 const state = document.querySelector("#state");
+const hosts = document.querySelector("#hosts");
 const list = document.querySelector("#services");
 
 const drafts = new Map();
@@ -16,6 +17,7 @@ let services = [];
 let managing = false;
 let loaded = false;
 let busy = false;
+let selectedHost = "";
 
 function element(tag, className, value) {
   const node = document.createElement(tag);
@@ -167,45 +169,76 @@ function settings(service) {
   return { form, save, feedback };
 }
 
-function card(service) {
-  const item = element("li", "card");
+function serviceRow(service) {
+  const item = document.createElement("li");
   const name = serviceName(service);
-  const header = element("div", "card-header");
-  const monogram = element("span", "monogram", Array.from(name.trim())[0]?.toUpperCase() || "?");
-  monogram.setAttribute("aria-hidden", "true");
+  const url = safeUrl(service.customUrl || service.url);
+  const row = element(url ? "a" : "div", "service-row");
   const identity = element("div", "identity");
   identity.append(element("h3", "", name));
-  if (service.server) identity.append(element("p", "host", service.server));
-  header.append(monogram, identity);
-  item.append(header);
-
-  const url = safeUrl(service.customUrl || service.url);
-  if (url) {
-    const link = element("a", "launch", "Open service");
-    link.href = url.href;
-    link.target = "_blank";
-    link.rel = "noopener noreferrer";
-    link.setAttribute("aria-label", `Open service ${name} (opens in a new tab)`);
-    item.append(link, element("p", "address", url.host + (url.pathname === "/" ? "" : url.pathname)));
-  } else {
-    item.append(element("p", "unavailable", "No launch URL available"));
+  if (service.server) {
+    const host = element("p", "host", service.server);
+    host.dataset.remote = String(service.server === "K0stkaVPS");
+    identity.append(host);
   }
+  row.append(identity, element("span", "address", url
+    ? url.host + (url.pathname === "/" ? "" : url.pathname)
+    : "No launch URL"));
+  if (url) {
+    row.href = url.href;
+    row.target = "_blank";
+    row.rel = "noopener noreferrer";
+    row.setAttribute("aria-label", `Open ${name} (opens in a new tab)`);
+    row.append(element("span", "launch", "Open"));
+  }
+  item.append(row);
   return item;
+}
+
+function renderHosts(available) {
+  const counts = new Map();
+  for (const { server } of services) {
+    if (server) counts.set(server, 0);
+  }
+  for (const { server } of available) {
+    if (counts.has(server)) counts.set(server, counts.get(server) + 1);
+  }
+  if (selectedHost && !counts.has(selectedHost)) selectedHost = "";
+  const focusedHost = hosts.contains(document.activeElement) ? document.activeElement.dataset.host : null;
+  hosts.replaceChildren();
+  for (const [server, total] of [["", available.length], ...[...counts].sort()]) {
+    const button = element("button", "host-filter", server || "All servers");
+    button.type = "button";
+    button.dataset.host = server;
+    button.setAttribute("aria-pressed", String(selectedHost === server));
+    button.append(element("span", "host-count", loaded ? String(total) : ""));
+    button.addEventListener("click", () => {
+      if (busy) return;
+      selectedHost = server;
+      render();
+    });
+    hosts.append(button);
+    if (focusedHost === server) button.focus();
+  }
 }
 
 function render({ savedId, restoreFocus } = {}) {
   const query = search.value.trim().toLowerCase();
-  const candidates = services.filter((service) => managing || service.visible !== false);
+  const available = services.filter((service) => managing || service.visible !== false);
+  renderHosts(available);
+  const candidates = available.filter(service => !selectedHost || service.server === selectedHost);
   const matches = candidates.filter((service) => {
     const searchable = [serviceName(service), service.name, service.server, service.id, service.customUrl || service.url];
     return searchable.some((value) => String(value ?? "").toLowerCase().includes(query));
   });
 
-  count.textContent = loaded ? `${matches.length} of ${candidates.length}` : "";
+  count.textContent = loaded ? `${matches.length} of ${candidates.length} services` : "";
   state.hidden = matches.length > 0;
   if (!loaded) state.textContent = busy ? "Loading services…" : "Service list unavailable. Use Refresh to try again.";
   else if (candidates.length === 0) {
-    state.textContent = services.length
+    state.textContent = selectedHost && services.length
+      ? "No services are shown for this server."
+      : services.length
       ? "All services are hidden. Use Manage services to show them."
       : "No services were discovered.";
   } else if (matches.length === 0) state.textContent = "No services match your search.";
@@ -213,10 +246,13 @@ function render({ savedId, restoreFocus } = {}) {
   const fragment = document.createDocumentFragment();
   let savedSettings;
   for (const service of matches) {
-    const item = card(service);
+    const item = serviceRow(service);
     if (managing) {
       const controls = settings(service);
-      item.append(controls.form);
+      const details = document.createElement("details");
+      details.open = drafts.has(service.id) || service.id === savedId;
+      details.append(element("summary", "", "Edit service"), controls.form);
+      item.append(details);
       if (service.id === savedId) savedSettings = controls;
     }
     fragment.append(item);
@@ -262,6 +298,7 @@ refresh.addEventListener("click", () => refreshServices(true));
 manage.addEventListener("click", () => {
   managing = !managing;
   manage.setAttribute("aria-pressed", String(managing));
+  manage.textContent = managing ? "Done managing" : "Manage services";
   intro.textContent = managing
     ? "Choose which services appear and customize their names and links. Clear an override to restore its default."
     : "Find and open services running in your home lab.";
