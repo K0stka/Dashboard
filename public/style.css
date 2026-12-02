@@ -27,7 +27,8 @@ button { cursor: pointer; }
   background: transparent;
   color: var(--muted);
 }
-.edit span { font-size: 20px; }
+.edit span { display: inline-block; font-size: 20px; }
+.edit[aria-pressed="false"] span { transform: scaleX(-1); }
 .edit:hover, .edit:focus-visible, .edit[aria-pressed="true"] { color: #b6c7ff; background: #23283b; }
 main { width: min(840px, calc(100% - 32px)); margin: clamp(18px, 7vw, 88px) auto 0; padding-bottom: 48px; }
 .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 25px 16px; margin: 0; padding: 0; list-style: none; }
@@ -59,29 +60,34 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--focus); 
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 8px; }
 }
 
-#editor {
-  width: min(480px, calc(100% - 32px));
-  max-width: none;
-  padding: 0;
+html.editor-open { overflow: hidden; }
+#editor { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; padding: 10px; }
+#editor[aria-hidden="true"] { display: none; }
+.editor-backdrop { position: absolute; inset: 0; background: #111219bb; }
+.editor-dialog {
+  position: relative;
+  width: min(480px, 100%);
+  max-height: calc(100dvh - 20px);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   border: 1px solid #40424a;
   border-radius: 20px;
   background: #202127;
   color: #f5f5f7;
   box-shadow: 0 24px 80px #08080b80;
 }
-#editor::backdrop { background: #111219bb; }
 .editor-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 21px; border-bottom: 1px solid #363740; }
 #editor h2 { margin: 0; font-size: 1.15rem; }
 .quiet { min-height: 42px; padding: 0 12px; border: 1px solid #454755; border-radius: 8px; background: transparent; color: #e2e5f1; }
 .quiet:hover { background: #30323d; }
-.service-settings { min-width: 0; overflow-y: auto; padding: 22px; }
+.service-settings { min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 22px; }
 .service-settings h3 { margin: 0; overflow-wrap: anywhere; }
 .settings-meta { margin: 6px 0 20px; overflow-wrap: anywhere; }
 .settings { gap: 16px; }
 .field input { width: 100%; min-width: 0; }
 .visibility { min-height: 46px; padding: 6px 10px; background: var(--tile); border-radius: 9px; }
 @media (max-width: 640px) {
-  #editor { width: calc(100% - 20px); }
   .service-settings { padding: 16px; }
 }
 

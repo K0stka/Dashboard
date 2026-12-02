@@ -3,6 +3,8 @@
 const search = document.querySelector("#search");
 const manage = document.querySelector("#manage");
 const editor = document.querySelector("#editor");
+const dialog = new A11yDialog(editor);
+const background = document.querySelectorAll(".top, main");
 const closeEditor = document.querySelector("#close-editor");
 const toolbar = document.querySelector("#edit-toolbar");
 const settingsPanel = document.querySelector("#service-settings");
@@ -160,21 +162,24 @@ function settings(service) {
       });
       if (result.ok !== true) throw new Error("The server did not confirm the save.");
       saved = true;
-      await loadServices();
+      service.customName = preference.name;
+      service.customUrl = preference.url;
+      service.visible = preference.visible;
       drafts.delete(service.id);
-      render();
-      editor.close();
     } catch (error) {
       feedback.dataset.error = "true";
-      feedback.textContent = saved
-        ? `Changes saved, but the service list could not be updated. ${error.message}`
-        : `Could not save changes. ${error.message}`;
+      feedback.textContent = `Could not save changes. ${error.message}`;
     } finally {
       name.input.readOnly = false;
       url.input.readOnly = false;
       visible.disabled = false;
       reset.disabled = false;
       setBusy(false);
+    }
+    if (saved) {
+      dialog.hide();
+      render();
+      focusEditedTile();
     }
   });
 
@@ -238,7 +243,7 @@ function render() {
       const badge = element("span", shown ? "eye badge" : "eye badge off");
       badge.setAttribute("aria-hidden", "true");
       tile.append(badge);
-      tile.addEventListener("click", () => openSettings(service));
+      tile.addEventListener("click", event => openSettings(service, event));
     } else if (url) {
       tile.href = url.href;
       tile.target = "_blank";
@@ -254,7 +259,7 @@ function render() {
   list.replaceChildren(fragment);
 }
 
-function openSettings(service) {
+function openSettings(service, event) {
   if (busy) return;
   selectedId = service.id;
   const title = element("div", "settings-title");
@@ -263,7 +268,9 @@ function openSettings(service) {
     element("p", "settings-meta", [service.server, service.name].filter(Boolean).join(" · ")));
   title.append(iconFor(service), identity);
   settingsPanel.replaceChildren(title, settings(service).form);
-  editor.showModal();
+  dialog.show(event);
+  for (const section of background) section.inert = true;
+  document.documentElement.classList.add("editor-open");
 }
 async function loadServices() {
   const data = await request("/api/services", { cache: "no-store" });
@@ -296,11 +303,17 @@ manage.addEventListener("click", () => {
   search.value = "";
   render();
 });
-closeEditor.addEventListener("click", () => editor.close());
-editor.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
-editor.addEventListener("close", () => {
+function focusEditedTile() {
   const tile = [...list.querySelectorAll("button[data-service]")].find(button => button.dataset.service === selectedId);
   (tile || manage).focus();
+}
+dialog.on("hide", event => {
+  if (busy) {
+    event.preventDefault();
+    return;
+  }
+  for (const section of background) section.inert = false;
+  document.documentElement.classList.remove("editor-open");
 });
 search.addEventListener("input", render);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) update(); });
