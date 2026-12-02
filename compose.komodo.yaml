@@ -1,0 +1,15 @@
+services:
+  dashboard:
+    image: homelab-dashboard:local
+    restart: unless-stopped
+    environment:
+      KOMODO_URL: ${KOMODO_URL}
+      KOMODO_API_KEY: ${KOMODO_API_KEY}
+      KOMODO_API_SECRET: ${KOMODO_API_SECRET}
+    ports:
+      - "${DASHBOARD_PUBLISH:?Set DASHBOARD_PUBLISH}:8080"
+    volumes:
+      - preferences:/data
+
+volumes:
+  preferences:

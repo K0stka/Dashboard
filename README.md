@@ -8,7 +8,7 @@ The default URLs use `http://byttorrent.pancake-ghost.ts.net:{port}` on BytTorre
 
 ## Komodo deployment
 
-The `homelab-dashboard` stack on BytTorrent uses Komodo's UI-defined Compose source and builds a local image. Run `node scripts/compose.js` from the checkout to generate the Compose source after editing the app. Paste it into the stack's Compose editor and deploy with **Run build** enabled and **Auto pull** disabled. The generator embeds the application sources in the Compose build so the stack can build without a private GitHub checkout.
+The `dashboard` stack on BytTorrent loads `compose.komodo.yaml` from the linked `Dashboard` Komodo repository. Run the **Update Dashboard** procedure to build the local image from the repository's `Dockerfile` on BytTorrent and then deploy the stack. The stack uses the `homelab-dashboard` Compose project name to keep its existing preferences volume.
 
 Set the following in the stack environment. The two values in double brackets are Komodo secret variables. Use a dedicated API identity with read access to each inventoried server.
 
