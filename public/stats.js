@@ -1,18 +1,6 @@
 "use strict";
 
-const clock = document.querySelector("#clock");
-const clockDate = document.querySelector("#clock-date");
 const serverStats = document.querySelector("#server-stats");
-const timeFormat = new Intl.DateTimeFormat(undefined, { hour: "numeric", minute: "2-digit" });
-const dateFormat = new Intl.DateTimeFormat(undefined, { weekday: "short", month: "short", day: "numeric" });
-
-function updateClock() {
-  const now = new Date();
-  clock.dateTime = now.toISOString();
-  clock.textContent = timeFormat.format(now);
-  clockDate.textContent = dateFormat.format(now);
-}
-
 function statElement(tag, className, text) {
   const node = document.createElement(tag);
   node.className = className;
@@ -78,7 +66,5 @@ async function updateServerStats() {
   }
 }
 
-updateClock();
 updateServerStats();
-setInterval(updateClock, 1000);
 setInterval(() => { if (!document.hidden) updateServerStats(); }, 60000);

@@ -1,5 +1,6 @@
+import "./clock.jsx";
 import { createRoot } from 'react-dom/client';
-import Waves from './react-bits-waves/Waves.jsx';
+import Waves from './react-bits/Waves.jsx';
 
 const background = document.getElementById('dashboard-background');
 const motion = window.matchMedia('(prefers-reduced-motion: reduce)');

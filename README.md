@@ -33,4 +33,4 @@ App logos are bundled from [Dashboard Icons](https://github.com/homarr-labs/dash
 
 The web app manifest supports standalone installation when Dashboard is served over HTTPS. The default BytTorrent HTTP address remains usable as a browser launcher.
 
-The animated background uses [React Bits Waves](https://reactbits.dev/backgrounds/waves), pinned to revision `249231e`. Its source and license are in `src/react-bits-waves`. The app uses a static background when reduced motion is enabled or WebGL 2 is unavailable.
+The animated background uses [React Bits Waves](https://reactbits.dev/backgrounds/waves), pinned to revision `249231e`. Its source and license are in `src/react-bits`. The app uses a static background when reduced motion is enabled or WebGL 2 is unavailable.

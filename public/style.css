@@ -195,8 +195,9 @@ button.tile[data-shown="false"] .icon { opacity: .48; }
   border-bottom: 1px solid #ffffff15;
 }
 .clock { grid-column: 3; grid-row: 1; text-align: center; display: grid; gap: 2px; min-width: 0; }
-.clock time { font-size: clamp(1.35rem, 3.2vw, 2.2rem); font-weight: 650; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
-.clock span, .metric-label, .stats-message { color: var(--muted); font-size: .79rem; }
+.clock time { font-size: clamp(1.4rem, 3.3vw, 2.4rem); font-weight: 650; letter-spacing: -.055em; font-variant-numeric: tabular-nums; }
+.clock-digits { display: inline-flex; align-items: baseline; white-space: nowrap; direction: ltr; }
+.clock-date, .metric-label, .stats-message { color: var(--muted); font-size: .79rem; }
 .server-stats { display: contents; }
 .server-stat { grid-column: span 2; min-width: 0; padding-inline: 8px; }
 .server-stat h2 { margin: 0 0 8px; font-size: .86rem; font-weight: 650; overflow-wrap: anywhere; }
@@ -210,6 +211,7 @@ button.tile[data-shown="false"] .icon { opacity: .48; }
 @media (max-width: 700px) {
   .overview { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .clock { grid-column: 1 / -1; }
+  .clock time { font-size: clamp(2.6rem, 9vw, 3.7rem); }
   .server-stat { grid-column: auto; }
   .overview .server-stats > .stats-message { grid-column: 1 / -1; text-align: center; }
 }
