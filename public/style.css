@@ -156,10 +156,11 @@ button.tile:hover { background: #303543; border-color: #687ba9; }
 .settings-identity { min-width: 0; }
 .settings-title .settings-meta { margin: 4px 0 0; }
 
-.editable { position: relative; display: grid; }
+.editable { position: relative; display: grid; isolation: isolate; }
 .editable > .tile, .editable > .tile-color { grid-area: 1 / 1; }
 .tile-pencil {
   position: absolute;
+  z-index: 2;
   top: 2px;
   right: 2px;
   display: grid;
@@ -169,7 +170,7 @@ button.tile:hover { background: #303543; border-color: #687ba9; }
   padding: 0;
   border: 0;
   border-radius: 10px;
-  background: #23252b;
+  background: transparent;
   color: #a9bcff;
 }
 .tile-pencil:hover, .tile-pencil:focus-visible { background: #303543; }
@@ -238,6 +239,7 @@ button.tile:hover { background: #303543; border-color: #687ba9; }
 .icon.slate { background: #293d45; color: #afe0ed; }
 .icon.violet { background: #353251; color: #d3c7ff; }
 .tile-color {
+  z-index: 1;
   justify-self: center;
   align-self: start;
   margin-top: 13px;
