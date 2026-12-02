@@ -4,9 +4,8 @@ const search = document.querySelector("#search");
 const manage = document.querySelector("#manage");
 const editor = document.querySelector("#editor");
 const closeEditor = document.querySelector("#close-editor");
-const editList = document.querySelector("#edit-services");
+const toolbar = document.querySelector("#edit-toolbar");
 const settingsPanel = document.querySelector("#service-settings");
-const narrowEditor = matchMedia("(max-width: 640px)");
 const errorNotice = document.querySelector("#error");
 const state = document.querySelector("#state");
 const list = document.querySelector("#services");
@@ -14,6 +13,7 @@ const list = document.querySelector("#services");
 const drafts = new Map();
 let services = [];
 let selectedId;
+let editing = false;
 let loaded = false;
 let busy = false;
 
@@ -97,7 +97,7 @@ function settings(service) {
   const visible = document.createElement("input");
   visible.type = "checkbox";
   visible.checked = values.visible;
-  visibility.append(visible, "Show on dashboard");
+  visibility.append(visible, element("span", "eye", ""), "Show on dashboard");
 
   const actions = element("div", "actions");
   const save = element("button", "save", "Save changes");
@@ -163,7 +163,7 @@ function settings(service) {
       await loadServices();
       drafts.delete(service.id);
       render();
-      renderEditor({ saved: true, focus: form.contains(document.activeElement) });
+      editor.close();
     } catch (error) {
       feedback.dataset.error = "true";
       feedback.textContent = saved
@@ -178,7 +178,7 @@ function settings(service) {
     }
   });
 
-  return { form, save, feedback };
+  return { form };
 }
 
 const logos = new Map([
@@ -211,7 +211,10 @@ function iconFor(service) {
 }
 
 function render() {
-  const matches = services.filter(service => service.visible !== false);
+  const query = search.value.trim().toLowerCase();
+  const matches = services.filter(service => editing
+    ? [serviceName(service), service.name, service.server].some(value => value?.toLowerCase().includes(query))
+    : service.visible !== false);
   const names = new Map();
   for (const service of matches) {
     const name = serviceName(service).toLowerCase();
@@ -219,20 +222,31 @@ function render() {
   }
   state.hidden = matches.length > 0;
   state.textContent = !loaded ? busy ? "Loading services…" : "Service list unavailable."
-    : "No visible services. Use Edit to add some.";
+    : editing ? "No services match your search." : "No visible services. Use Edit to add some.";
   const fragment = document.createDocumentFragment();
   for (const service of matches) {
     const item = document.createElement("li");
     const name = serviceName(service);
     const url = safeUrl(service.customUrl || service.url);
-    const tile = element(url ? "a" : "div", "tile");
-    if (url) {
+    const tile = element(editing ? "button" : url ? "a" : "div", "tile");
+    if (editing) {
+      const shown = service.visible !== false;
+      tile.type = "button";
+      tile.dataset.service = service.id;
+      tile.dataset.shown = String(shown);
+      tile.setAttribute("aria-label", `Edit ${name}, ${shown ? "shown" : "hidden"}`);
+      const badge = element("span", shown ? "eye badge" : "eye badge off");
+      badge.setAttribute("aria-hidden", "true");
+      tile.append(badge);
+      tile.addEventListener("click", () => openSettings(service));
+    } else if (url) {
       tile.href = url.href;
       tile.target = "_blank";
       tile.rel = "noopener noreferrer";
     }
     tile.append(iconFor(service), element("span", "name", name));
-    if (!url) tile.append(element("small", "", "No link"));
+    if (editing && service.server) tile.append(element("small", "", service.server));
+    else if (!url) tile.append(element("small", "", "No link"));
     else if (names.get(name.toLowerCase()) > 1 && service.server) tile.append(element("small", "", service.server));
     item.append(tile);
     fragment.append(item);
@@ -240,55 +254,17 @@ function render() {
   list.replaceChildren(fragment);
 }
 
-function renderPicker() {
-  const query = search.value.trim().toLowerCase();
-  const matches = services.filter(service =>
-    [serviceName(service), service.name, service.server].some(value => value?.toLowerCase().includes(query)));
-  const fragment = document.createDocumentFragment();
-  for (const service of matches) {
-    const item = document.createElement("li");
-    const button = element("button", "service-choice");
-    button.type = "button";
-    button.setAttribute("aria-pressed", String(service.id === selectedId));
-    const label = element("span", "choice-label", serviceName(service));
-    if (service.server) label.append(element("small", "", service.server));
-    button.append(iconFor(service), label, element("small", "visibility-label", service.visible === false ? "Hidden" : "Shown"));
-    button.addEventListener("click", () => {
-      if (busy) return;
-      selectedId = service.id;
-      renderEditor({ focus: true });
-    });
-    item.append(button);
-    fragment.append(item);
-  }
-  if (!matches.length) fragment.append(element("li", "picker-empty", "No services found."));
-  editList.replaceChildren(fragment);
+function openSettings(service) {
+  if (busy) return;
+  selectedId = service.id;
+  const title = element("div", "settings-title");
+  const identity = element("div", "settings-identity");
+  identity.append(element("h3", "", serviceName(service)),
+    element("p", "settings-meta", [service.server, service.name].filter(Boolean).join(" · ")));
+  title.append(iconFor(service), identity);
+  settingsPanel.replaceChildren(title, settings(service).form);
+  editor.showModal();
 }
-
-function renderEditor({ saved = false, focus = false } = {}) {
-  const service = services.find(item => item.id === selectedId);
-  editor.dataset.detail = String(Boolean(service));
-  renderPicker();
-  if (!service) {
-    settingsPanel.replaceChildren(element("p", "picker-empty", "Select a service to edit."));
-    if (focus) search.focus();
-    return;
-  }
-  const back = element("button", "quiet back", "All services");
-  back.type = "button";
-  back.addEventListener("click", () => {
-    if (busy) return;
-    selectedId = undefined;
-    renderEditor({ focus: true });
-  });
-  const title = element("h3", "", serviceName(service));
-  const subtitle = element("p", "settings-meta", [service.server, service.name].filter(Boolean).join(" · "));
-  const controls = settings(service);
-  settingsPanel.replaceChildren(back, title, subtitle, controls.form);
-  if (saved) controls.feedback.textContent = "Changes saved.";
-  if (focus) (saved ? controls.save : narrowEditor.matches ? back : controls.form.querySelector("input")).focus();
-}
-
 async function loadServices() {
   const data = await request("/api/services", { cache: "no-store" });
   if (!Array.isArray(data.services)) throw new Error("The server returned an invalid service list.");
@@ -297,7 +273,7 @@ async function loadServices() {
 }
 
 async function update() {
-  if (busy || editor.open) return;
+  if (busy || editing) return;
   setBusy(true);
   try {
     await loadServices();
@@ -311,16 +287,22 @@ async function update() {
 }
 
 manage.addEventListener("click", () => {
-  selectedId = narrowEditor.matches ? undefined : services[0]?.id;
+  editing = !editing;
+  toolbar.hidden = !editing;
+  manage.setAttribute("aria-pressed", String(editing));
+  manage.setAttribute("aria-label", editing ? "Finish editing" : "Edit services");
+  manage.title = editing ? "Finish editing" : "Edit services";
+  manage.firstElementChild.textContent = editing ? "✓" : "✎";
   search.value = "";
-  renderEditor();
-  editor.showModal();
-  search.focus();
+  render();
 });
 closeEditor.addEventListener("click", () => editor.close());
 editor.addEventListener("cancel", event => { if (busy) event.preventDefault(); });
-editor.addEventListener("close", () => manage.focus());
-search.addEventListener("input", renderPicker);
+editor.addEventListener("close", () => {
+  const tile = [...list.querySelectorAll("button[data-service]")].find(button => button.dataset.service === selectedId);
+  (tile || manage).focus();
+});
+search.addEventListener("input", render);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) update(); });
 setInterval(() => { if (!document.hidden) update(); }, 60000);
 update();

@@ -60,7 +60,7 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--focus); 
 }
 
 #editor {
-  width: min(840px, calc(100% - 32px));
+  width: min(480px, calc(100% - 32px));
   max-width: none;
   padding: 0;
   border: 1px solid #40424a;
@@ -73,29 +73,29 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--focus); 
 .editor-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 21px; border-bottom: 1px solid #363740; }
 #editor h2 { margin: 0; font-size: 1.15rem; }
 .quiet { min-height: 42px; padding: 0 12px; border: 1px solid #454755; border-radius: 8px; background: transparent; color: #e2e5f1; }
-.quiet:hover, .service-choice:hover { background: #30323d; }
-.editor-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.38fr); height: min(480px, 64dvh); }
-.service-picker { display: flex; flex-direction: column; min-height: 0; gap: 12px; padding: 14px; border-right: 1px solid #363740; }
-#edit-services { overflow-y: auto; margin: 0; padding: 3px; list-style: none; }
-.service-choice { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 54px; padding: 7px; color: inherit; text-align: left; background: transparent; border: 0; border-radius: 9px; }
-.service-choice[aria-pressed="true"] { background: #303650; }
-.service-choice .icon { width: 34px; flex: 0 0 34px; font-size: 1rem; }
-.choice-label { min-width: 0; flex: 1; overflow-wrap: anywhere; }
-.choice-label small { display: block; }
-.service-choice small, .settings-meta, .picker-empty { color: var(--muted); font-size: .82rem; }
+.quiet:hover { background: #30323d; }
 .service-settings { min-width: 0; overflow-y: auto; padding: 22px; }
 .service-settings h3 { margin: 0; overflow-wrap: anywhere; }
 .settings-meta { margin: 6px 0 20px; overflow-wrap: anywhere; }
 .settings { gap: 16px; }
 .field input { width: 100%; min-width: 0; }
 .visibility { min-height: 46px; padding: 6px 10px; background: var(--tile); border-radius: 9px; }
-.back { display: none; }
 @media (max-width: 640px) {
   #editor { width: calc(100% - 20px); }
-  .editor-layout { grid-template-columns: 1fr; height: min(540px, 73dvh); }
-  .service-picker { border: 0; }
-  #editor[data-detail="true"] .service-picker,
-  #editor[data-detail="false"] .service-settings { display: none; }
   .service-settings { padding: 16px; }
-  .back { display: inline-block; margin-bottom: 16px; }
 }
+
+.edit-toolbar { width: min(360px, 100%); margin: 0 auto 20px; }
+button.tile { position: relative; width: 100%; border: 1px solid #ffffff14; background: #23252b; }
+button.tile:hover { background: #303543; border-color: #687ba9; }
+button.tile[data-shown="false"] .icon { opacity: .48; }
+.eye { width: 14px; height: 9px; border: 1.5px solid currentColor; border-radius: 65% 65%; display: inline-grid; place-items: center; position: relative; }
+.eye::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
+.eye.off::after { content: ""; width: 17px; height: 1.5px; background: currentColor; position: absolute; transform: rotate(-37deg); }
+.eye.badge { position: absolute; top: 10px; right: 9px; color: #a9bcff; }
+.eye.badge.off { color: #a9acb8; }
+.settings-title { display: flex; align-items: center; gap: 12px; }
+.settings-title .icon { width: 48px; flex: 0 0 48px; font-size: 1.4rem; }
+.settings-identity { min-width: 0; }
+.settings-title .settings-meta { margin: 4px 0 0; }
+#close-editor { font-size: 1.35rem; min-width: 42px; }

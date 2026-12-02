@@ -13,27 +13,24 @@
 </head>
 <body>
   <header class="top">
-    <button id="manage" class="edit" type="button" aria-label="Edit services" aria-haspopup="dialog" title="Edit services"><span aria-hidden="true">✎</span></button>
+    <button id="manage" class="edit" type="button" aria-label="Edit services" aria-pressed="false" title="Edit services"><span aria-hidden="true">✎</span></button>
   </header>
   <main>
     <h1 class="sr-only">Dashboard</h1>
     <p id="error" class="notice" role="alert" hidden></p>
+    <div id="edit-toolbar" class="edit-toolbar" hidden>
+      <label class="sr-only" for="search">Find a service</label>
+      <input id="search" type="search" placeholder="Find a service…" autocomplete="off">
+    </div>
     <p id="state" class="empty" role="status">Loading services…</p>
     <ul id="services" class="tiles" aria-label="Services" aria-busy="true"></ul>
   </main>
   <dialog id="editor" aria-labelledby="editor-heading">
     <div class="editor-header">
       <h2 id="editor-heading">Edit services</h2>
-      <button id="close-editor" class="quiet" type="button">Done</button>
+      <button id="close-editor" class="quiet" type="button" aria-label="Close settings">×</button>
     </div>
-    <div class="editor-layout">
-      <div class="service-picker">
-        <label class="sr-only" for="search">Find a service</label>
-        <input id="search" type="search" placeholder="Find a service…" autocomplete="off">
-        <ul id="edit-services" aria-label="Services to edit"></ul>
-      </div>
-      <section id="service-settings" class="service-settings" aria-label="Service settings"></section>
-    </div>
+    <section id="service-settings" class="service-settings" aria-label="Service settings"></section>
   </dialog>
 </body>
 </html>
