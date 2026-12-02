@@ -1,21 +1,9 @@
-body {
-  isolation: isolate;
-}
+body { isolation: isolate; }
 
 #dashboard-background {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background: radial-gradient(circle, #34363c 0.65px, transparent 1.15px) 0 0 / 20px 20px;
-}
-
-@media (any-pointer: fine) and (prefers-reduced-motion: no-preference) {
-  #dashboard-background.is-lit::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    background: radial-gradient(circle, #3e507c 0.65px, transparent 1.15px) 0 0 / 20px 20px;
-    mask-image: radial-gradient(circle 150px at var(--pointer-x) var(--pointer-y), #000, transparent);
-  }
+  background: radial-gradient(ellipse at 42% 15%, #20232f, transparent 70%);
 }

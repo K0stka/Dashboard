@@ -36,7 +36,6 @@ button { cursor: pointer; }
   height: 18px;
   background: currentColor;
   mask: url("/assets/ui/pencil.svg") center / contain no-repeat;
-  transform: scaleX(-1);
 }
 .edit:hover, .edit:focus-visible, .edit[aria-pressed="true"] { color: #b6c7ff; background: #23283b; }
 main { width: min(840px, calc(100% - 32px)); margin: clamp(18px, 7vw, 88px) auto 0; padding-bottom: 48px; }

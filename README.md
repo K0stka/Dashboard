@@ -23,7 +23,7 @@ The published port is bound to the BytTorrent Tailscale address. Anyone who can 
 
 ## Local development
 
-Use Node.js 24 and run `npm ci`. Set `KOMODO_URL`, `KOMODO_API_KEY`, and `KOMODO_API_SECRET` in the process environment or an ignored `.env` file and run `node --env-file=.env server.js`. The app uses port `8080` and stores preferences under `./data` by default. Override either with `PORT` or `STATE_DIR`.
+Use Node.js 24 and run `npm ci`. Set `KOMODO_URL`, `KOMODO_API_KEY`, and `KOMODO_API_SECRET` in the process environment or an ignored `.env` file and run `npm start` or `npm run build && node --env-file=.env server.js`. The app uses port `8080` and stores preferences under `./data` by default. Override either with `PORT` or `STATE_DIR`.
 
 Run `npm test` to verify discovery and preference handling against a mock Komodo API.
 
@@ -32,3 +32,5 @@ Run `npm test` to verify discovery and preference handling against a mock Komodo
 App logos are bundled from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) and [selfh.st Icons](https://github.com/selfhst/icons) (Immich). Dashboard matches them against the image and container name reported by Komodo. Other services get a colored tile automatically.
 
 The web app manifest supports standalone installation when Dashboard is served over HTTPS. The default BytTorrent HTTP address remains usable as a browser launcher.
+
+The animated background uses [React Bits Waves](https://reactbits.dev/backgrounds/waves), pinned to revision `249231e`. Its source and license are in `src/react-bits-waves`. The app uses a static background when reduced motion is enabled or WebGL 2 is unavailable.

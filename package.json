@@ -7,9 +7,17 @@
   },
   "scripts": {
     "start": "node server.js",
-    "test": "node --test"
+    "test": "node --test",
+    "build": "node src/build-background.js",
+    "prestart": "npm run build",
+    "pretest": "npm run build"
   },
   "dependencies": {
     "a11y-dialog": "8.1.5"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   }
 }
