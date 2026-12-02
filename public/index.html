@@ -3,48 +3,28 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#161c19">
+  <meta name="theme-color" content="#17181b">
   <title>Dashboard</title>
-  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="icon" href="/assets/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="/assets/icon-192.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/style.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <div class="workspace">
-    <aside class="sidebar" aria-label="Dashboard navigation">
-      <a class="brand" href="/"><span class="brand-mark" aria-hidden="true"></span>Dashboard</a>
-      <nav class="hosts" aria-label="Filter by server">
-        <h2>Servers</h2>
-        <div id="hosts"></div>
-      </nav>
-      <p class="sync" id="sync"></p>
-    </aside>
-    <main>
-      <header class="heading">
-        <div>
-          <h1>Services</h1>
-          <p id="intro">Find and open services running in your home lab.</p>
-        </div>
-        <div class="header-actions">
-          <button id="refresh" type="button"><span aria-hidden="true">↻</span> <span id="refresh-label">Refresh</span></button>
-          <button id="manage" class="manage" type="button" aria-pressed="false">Manage services</button>
-        </div>
-      </header>
-      <section class="directory" aria-label="Service directory">
-        <div class="toolbar">
-          <label class="search">
-            <span class="search-icon" aria-hidden="true"></span>
-            <span class="sr-only">Search services</span>
-            <input id="search" type="search" placeholder="Search by name, server or address" autocomplete="off">
-          </label>
-          <span id="count" class="count" aria-live="polite"></span>
-        </div>
-        <p id="error" class="notice" role="alert" hidden></p>
-        <div class="columns" aria-hidden="true"><span>Service</span><span>Address</span><span></span></div>
-        <p id="state" class="empty" role="status">Loading services…</p>
-        <ul id="services" class="rows" aria-busy="true"></ul>
-      </section>
-    </main>
-  </div>
+  <header class="top">
+    <button id="manage" class="edit" type="button" aria-label="Edit services" aria-pressed="false" title="Edit services"><span aria-hidden="true">✎</span></button>
+  </header>
+  <main>
+    <h1 class="sr-only">Dashboard</h1>
+    <p id="error" class="notice" role="alert" hidden></p>
+    <p id="state" class="empty" role="status">Loading services…</p>
+    <section id="editor" hidden aria-labelledby="editor-heading">
+      <h2 id="editor-heading">Edit services</h2>
+      <label class="sr-only" for="search">Find a service to edit</label>
+      <input id="search" type="search" placeholder="Find a service to edit" autocomplete="off">
+    </section>
+    <ul id="services" class="tiles" aria-label="Services" aria-busy="true"></ul>
+  </main>
 </body>
 </html>

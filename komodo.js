@@ -49,6 +49,7 @@ function serverInventory({ url, key, secret, server, linkTemplate }) {
           id: JSON.stringify([server, name]),
           name,
           server,
+          image: typeof container.image === "string" ? container.image : undefined,
           portUrls: ports.map(port => linkTemplate.replaceAll('{port}', String(port))),
           ports,
           url: ports.length ? linkTemplate.replaceAll('{port}', String(ports[0])) : null,

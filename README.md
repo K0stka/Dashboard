@@ -26,3 +26,9 @@ The published port is bound to the BytTorrent Tailscale address. Anyone who can 
 Use Node.js 24. Set `KOMODO_URL`, `KOMODO_API_KEY`, and `KOMODO_API_SECRET` in the process environment or an ignored `.env` file and run `node --env-file=.env server.js`. The app uses port `8080` and stores preferences under `./data` by default. Override either with `PORT` or `STATE_DIR`.
 
 Run `npm test` to verify discovery and preference handling against a mock Komodo API.
+
+## Launcher icons
+
+App logos are bundled from [Dashboard Icons](https://github.com/homarr-labs/dashboard-icons) and [selfh.st Icons](https://github.com/selfhst/icons) (Immich). Dashboard matches them against the image and container name reported by Komodo. Other services get a colored tile automatically.
+
+The web app manifest supports standalone installation when Dashboard is served over HTTPS. The default BytTorrent HTTP address remains usable as a browser launcher.
