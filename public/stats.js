@@ -27,30 +27,29 @@ function metric(label, samples, key, color) {
   chart.width = 216;
   chart.height = 52;
   chart.setAttribute("role", "img");
-  chart.setAttribute("aria-label", label + " trend, up to 60 minutes, on a 0 to 100 percent scale");
+  chart.setAttribute("aria-label", label + " usage over the last hour, in three-minute averages");
   const ctx = chart.getContext("2d");
-  const cutoff = samples.at(-1).time - 59 * 60_000;
-  const points = samples.filter(sample => sample.time >= cutoff);
-  if (ctx && points.length) {
-    ctx.strokeStyle = "#494c59";
-    ctx.beginPath();
-    ctx.moveTo(0, 26);
-    ctx.lineTo(216, 26);
-    ctx.stroke();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 3;
-    ctx.lineJoin = "round";
-    ctx.beginPath();
-    for (const [index, sample] of points.entries()) {
-      const x = 2 + 212 * (sample.time - cutoff) / (59 * 60_000);
-      const y = 50 - Math.max(0, Math.min(100, sample[key])) * .48;
-      if (index === 0 || sample.time - points[index - 1].time > 120_000) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.stroke();
+  const buckets = Array.from({ length: 20 }, () => ({ sum: 0, count: 0 }));
+  const newest = samples.at(-1).time;
+  for (const sample of samples) {
+    const index = 19 - Math.floor((newest - sample.time) / 180_000);
+    if (!buckets[index]) continue;
+    buckets[index].sum += Math.max(0, Math.min(100, sample[key]));
+    buckets[index].count++;
   }
-  row.append(statElement("span", "metric-label", label), chart,
+  if (ctx) {
+    for (const [index, bucket] of buckets.entries()) {
+      if (!bucket.count) continue;
+      const height = Math.max(3, Math.round(50 * bucket.sum / bucket.count / 100));
+      ctx.globalAlpha = index === 19 ? 1 : .58;
+      ctx.fillStyle = color;
+      ctx.fillRect(index * 11, 51 - height, 7, height);
+    }
+  }
+  const heading = statElement("div", "metric-heading");
+  heading.append(statElement("span", "metric-label", label),
     statElement("strong", "metric-value", Math.round(current) + "%"));
+  row.append(heading, chart);
   return row;
 }
 
@@ -64,8 +63,10 @@ async function updateServerStats() {
       card.append(statElement("h2", "", server.name));
       const last = server.samples.at(-1);
       if (last && Date.now() - last.time <= 5 * 60_000) {
-        card.append(metric("CPU", server.samples, "cpu", "#93aaff"),
-          metric("RAM", server.samples, "memory", "#72d3b9"));
+        const metrics = statElement("div", "server-metrics");
+        metrics.append(metric("CPU", server.samples, "cpu", "#a4b5fb"),
+          metric("RAM", server.samples, "memory", "#8bc5b9"));
+        card.append(metrics);
       } else {
         card.append(statElement("p", "stats-message", "Stats unavailable"));
       }
