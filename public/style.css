@@ -94,3 +94,6 @@ button:disabled { opacity: .65; cursor: default; }
   .search { flex-basis: 100%; }
   .toolbar button { flex: 1; }
 }
+
+.identity { min-width: 0; }
+.host { color: var(--muted); font-size: .82rem; margin: 3px 0 0; }

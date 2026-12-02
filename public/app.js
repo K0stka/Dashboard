@@ -81,6 +81,17 @@ function settings(service) {
   url.input.inputMode = "url";
   url.input.autocapitalize = "none";
   url.input.spellcheck = false;
+  if (service.portUrls?.length > 1) {
+    const suggestions = document.createElement("datalist");
+    suggestions.id = `ports-${encodeURIComponent(service.id)}`;
+    url.input.setAttribute("list", suggestions.id);
+    for (const candidate of service.portUrls) {
+      const option = document.createElement("option");
+      option.value = candidate;
+      suggestions.append(option);
+    }
+    url.wrapper.append(suggestions);
+  }
 
   const visibility = element("label", "visibility");
   const visible = document.createElement("input");
@@ -162,12 +173,15 @@ function card(service) {
   const header = element("div", "card-header");
   const monogram = element("span", "monogram", Array.from(name.trim())[0]?.toUpperCase() || "?");
   monogram.setAttribute("aria-hidden", "true");
-  header.append(monogram, element("h3", "", name));
+  const identity = element("div", "identity");
+  identity.append(element("h3", "", name));
+  if (service.server) identity.append(element("p", "host", service.server));
+  header.append(monogram, identity);
   item.append(header);
 
   const url = safeUrl(service.customUrl || service.url);
   if (url) {
-    const link = element("a", "launch", "Open service ↗");
+    const link = element("a", "launch", "Open service");
     link.href = url.href;
     link.target = "_blank";
     link.rel = "noopener noreferrer";
@@ -183,7 +197,7 @@ function render({ savedId, restoreFocus } = {}) {
   const query = search.value.trim().toLowerCase();
   const candidates = services.filter((service) => managing || service.visible !== false);
   const matches = candidates.filter((service) => {
-    const searchable = [serviceName(service), service.name, service.id, service.customUrl || service.url];
+    const searchable = [serviceName(service), service.name, service.server, service.id, service.customUrl || service.url];
     return searchable.some((value) => String(value ?? "").toLowerCase().includes(query));
   });
 
