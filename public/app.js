@@ -73,12 +73,10 @@ function field(label, value, placeholder) {
 
 function settings(service) {
   const form = element("form", "settings");
-  const values = {
-    name: service.customName || "",
-    url: service.customUrl || "",
-  };
-  const name = field("Display name", values.name, service.name || String(service.id));
-  const url = field("Launch link", values.url, safeUrl(service.url)?.href || "https://");
+  const defaultName = service.name || String(service.id);
+  const defaultUrl = service.url || "";
+  const name = field("Display name", serviceName(service), defaultName);
+  const url = field("Launch link", service.customUrl || defaultUrl, defaultUrl || "https://");
   url.input.inputMode = "url";
   url.input.autocapitalize = "none";
   url.input.spellcheck = false;
@@ -104,8 +102,8 @@ function settings(service) {
   const reset = element("button", "quiet", "Use defaults");
   reset.type = "button";
   reset.addEventListener("click", () => {
-    name.input.value = "";
-    url.input.value = "";
+    name.input.value = defaultName;
+    url.input.value = defaultUrl;
     url.input.removeAttribute("aria-invalid");
     feedback.textContent = "";
     name.input.focus();
@@ -114,7 +112,13 @@ function settings(service) {
   form.append(name.wrapper, url.wrapper, actions, feedback);
 
   function readValues() {
-    return { name: name.input.value.trim(), url: url.input.value.trim(), visible: service.visible !== false };
+    const nameValue = name.input.value.trim();
+    const urlValue = url.input.value.trim();
+    return {
+      name: nameValue === defaultName ? "" : nameValue,
+      url: urlValue === defaultUrl ? "" : urlValue,
+      visible: service.visible !== false,
+    };
   }
 
   form.addEventListener("input", () => {
