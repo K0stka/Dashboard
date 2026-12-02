@@ -47,6 +47,7 @@ const files = new Map([
   ...readdirSync(new URL('assets/apps/', import.meta.url))
     .filter(file => file.endsWith('.png'))
     .map(file => ['/assets/apps/' + file, ['assets/apps/' + file, 'image/png']]),
+  ...['eye.svg', 'eye-off.svg'].map(file => ['/assets/ui/' + file, ['assets/ui/' + file, 'image/svg+xml']]),
   ['/assets/icon.svg', ['assets/icon.svg', 'image/svg+xml']],
 ].map(([route, [file, type]]) => [route, [readFileSync(new URL(file, import.meta.url)), type]]));
 

@@ -6,6 +6,7 @@
   --muted: #a9acb8;
   --tile: #27292f;
   --focus: #92aeff;
+  --app-icon-size: clamp(64px, 8vw, 93px);
 }
 * { box-sizing: border-box; }
 body {
@@ -34,7 +35,7 @@ main { width: min(840px, calc(100% - 32px)); margin: clamp(18px, 7vw, 88px) auto
 .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 25px 16px; margin: 0; padding: 0; list-style: none; }
 .tile { display: grid; justify-items: center; align-content: start; gap: 9px; padding: 8px 4px; border-radius: 15px; color: inherit; text-decoration: none; text-align: center; }
 a.tile:hover { background: #ffffff08; }
-.icon { width: clamp(64px, 8vw, 93px); aspect-ratio: 1; display: grid; place-items: center; background: var(--tile); border-radius: 20%; font-size: 2.2rem; font-weight: 650; }
+.icon { width: var(--app-icon-size); aspect-ratio: 1; display: grid; place-items: center; background: var(--tile); border-radius: 20%; font-size: 2.2rem; font-weight: 650; }
 .icon img { width: 63%; height: 63%; object-fit: contain; }
 .icon.teal { background: #263e3a; color: #a6e5cf; }
 .icon.plum { background: #393148; color: #e0c5ff; }
@@ -92,12 +93,39 @@ html.editor-open { overflow: hidden; }
 }
 
 .edit-toolbar { width: min(360px, 100%); margin: 0 auto 20px; }
-button.tile { position: relative; width: 100%; border: 1px solid #ffffff14; background: #23252b; }
+button.tile {
+  position: relative;
+  width: 100%;
+  grid-template-rows: var(--app-icon-size) 2.5rem 1rem;
+  padding: 12px 8px;
+  border: 1px solid #ffffff14;
+  background: #23252b;
+}
+button.tile .name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.25rem;
+}
+button.tile small {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: 1rem;
+}
 button.tile:hover { background: #303543; border-color: #687ba9; }
 button.tile[data-shown="false"] .icon { opacity: .48; }
-.eye { width: 14px; height: 9px; border: 1.5px solid currentColor; border-radius: 65% 65%; display: inline-grid; place-items: center; position: relative; }
-.eye::before { content: ""; width: 4px; height: 4px; border-radius: 50%; background: currentColor; }
-.eye.off::after { content: ""; width: 17px; height: 1.5px; background: currentColor; position: absolute; transform: rotate(-37deg); }
+.eye {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  display: inline-block;
+  background: currentColor;
+  mask: url("/assets/ui/eye.svg") center / contain no-repeat;
+}
+.eye.off { mask-image: url("/assets/ui/eye-off.svg"); }
 .eye.badge { position: absolute; top: 10px; right: 9px; color: #a9bcff; }
 .eye.badge.off { color: #a9acb8; }
 .settings-title { display: flex; align-items: center; gap: 12px; }

@@ -99,7 +99,10 @@ function settings(service) {
   const visible = document.createElement("input");
   visible.type = "checkbox";
   visible.checked = values.visible;
-  visibility.append(visible, element("span", "eye", ""), "Show on dashboard");
+  const visibilityIcon = element("span", visible.checked ? "eye" : "eye off");
+  visibilityIcon.setAttribute("aria-hidden", "true");
+  visible.addEventListener("change", () => visibilityIcon.classList.toggle("off", !visible.checked));
+  visibility.append(visible, visibilityIcon, "Show on dashboard");
 
   const actions = element("div", "actions");
   const save = element("button", "save", "Save changes");
@@ -238,6 +241,7 @@ function render() {
       const shown = service.visible !== false;
       tile.type = "button";
       tile.dataset.service = service.id;
+      tile.title = name;
       tile.dataset.shown = String(shown);
       tile.setAttribute("aria-label", `Edit ${name}, ${shown ? "shown" : "hidden"}`);
       const badge = element("span", shown ? "eye badge" : "eye badge off");
