@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="/style.css">
   <script src="/vendor/a11y-dialog.js" defer></script>
   <script src="/app.js" defer></script>
+  <script src="/stats.js" defer></script>
 </head>
 <body>
   <header class="top">
@@ -18,6 +19,15 @@
   </header>
   <main id="launcher">
     <h1 class="sr-only">Dashboard</h1>
+    <section class="overview" aria-label="Time and server stats">
+      <div class="clock">
+        <time id="clock"></time>
+        <span id="clock-date"></span>
+      </div>
+      <div id="server-stats" class="server-stats" aria-label="Server stats over the latest hour">
+        <p class="stats-message">Loading server stats…</p>
+      </div>
+    </section>
     <p id="error" class="notice" role="alert" hidden></p>
     <div id="edit-toolbar" class="edit-toolbar" hidden>
       <label class="sr-only" for="search">Find a service</label>

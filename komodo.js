@@ -1,24 +1,28 @@
+function komodoRead({ url, key, secret }) {
+  return async (type, params) => {
+    if (!url || !key || !secret) throw new Error('Komodo credentials are missing.');
+    return fetch(url.replace(/\/+$/, '') + '/read', {
+      method: 'POST',
+      redirect: 'error',
+      signal: AbortSignal.timeout(10_000),
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Api-Key': key,
+        'X-Api-Secret': secret,
+      },
+      body: JSON.stringify({ type, params }),
+    });
+  };
+}
+
 function serverInventory({ url, key, secret, server, linkTemplate }) {
   if (!linkTemplate.includes('{port}')) throw new Error('SERVICE_URL_TEMPLATE must include {port}.');
   const example = new URL(linkTemplate.replaceAll('{port}', '8080'));
   if (!['http:', 'https:'].includes(example.protocol)) throw new Error('Service links must use HTTP or HTTPS.');
 
   return async function discover() {
-    if (!url || !key || !secret) throw new Error('Komodo credentials are missing.');
-
-    async function list(type) {
-      return fetch(url.replace(/\/+$/, '') + '/read', {
-        method: 'POST',
-        redirect: 'error',
-        signal: AbortSignal.timeout(10_000),
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Api-Key': key,
-          'X-Api-Secret': secret,
-        },
-        body: JSON.stringify({ type, params: { server } }),
-      });
-    }
+    const read = komodoRead({ url, key, secret });
+    const list = type => read(type, { server });
 
     let response;
     try {
@@ -65,4 +69,36 @@ export function createInventory({ servers, ...credentials }) {
   if (!sources.length) throw new Error('Configure at least one Komodo server.');
   return async () => (await Promise.all(sources.map(discover => discover()))).flat()
     .sort((a, b) => a.name.localeCompare(b.name) || a.server.localeCompare(b.server));
+}
+
+export function createServerStats({ servers, ...credentials }) {
+  const read = komodoRead(credentials);
+  let snapshot;
+  let pending;
+  async function getServer(server) {
+    const response = await read('GetHistoricalServerStats', { server, granularity: '1-min' });
+    if (!response.ok) throw new Error('Server stats unavailable.');
+    const { stats } = await response.json();
+    if (!Array.isArray(stats)) throw new Error('Invalid server stats.');
+    return stats.filter(row => Number.isFinite(row.ts) && Number.isFinite(row.cpu_perc)
+        && Number.isFinite(row.mem_used_gb) && Number.isFinite(row.mem_total_gb) && row.mem_total_gb > 0)
+      .sort((a, b) => a.ts - b.ts)
+      .slice(-60)
+      .map(row => ({
+        time: row.ts, cpu: row.cpu_perc, memory: 100 * row.mem_used_gb / row.mem_total_gb,
+      }));
+  }
+  return async () => {
+    if (pending) return pending;
+    if (snapshot && Date.now() - snapshot.updatedAt < 45_000) return snapshot.servers;
+    pending = Promise.allSettled(servers.map(getServer)).then(results => {
+      const current = results.map((result, index) => ({
+        name: servers[index],
+        samples: result.status === 'fulfilled' ? result.value : [],
+      }));
+      snapshot = { updatedAt: Date.now(), servers: current };
+      return current;
+    }).finally(() => { pending = undefined; });
+    return pending;
+  };
 }

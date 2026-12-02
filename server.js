@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync } from 'node:fs';
 import { resolve, join } from 'node:path';
-import { createInventory } from './komodo.js';
+import { createInventory, createServerStats } from './komodo.js';
 
 const env = process.env;
 const stateDir = resolve(env.STATE_DIR || './data');
@@ -15,7 +15,7 @@ try {
   preferences = new Map();
 }
 
-const discover = createInventory({
+const komodo = {
   url: env.KOMODO_URL,
   key: env.KOMODO_API_KEY,
   secret: env.KOMODO_API_SECRET,
@@ -23,7 +23,9 @@ const discover = createInventory({
     BytTorrent: 'http://byttorrent.pancake-ghost.ts.net:{port}',
     K0stkaVPS: 'http://vps.pancake-ghost.ts.net:{port}',
   },
-});
+};
+const discover = createInventory(komodo);
+const getServerStats = createServerStats({ ...komodo, servers: Object.keys(komodo.servers) });
 let inventory;
 let refreshing;
 
@@ -39,6 +41,7 @@ async function getInventory(force = false) {
 
 const files = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
+  ['/stats.js', ['public/stats.js', 'text/javascript; charset=utf-8']],
   ['/style.css', ['public/style.css', 'text/css; charset=utf-8']],
   ['/app.js', ['public/app.js', 'text/javascript; charset=utf-8']],
   ['/vendor/a11y-dialog.js', ['node_modules/a11y-dialog/dist/a11y-dialog.min.js', 'text/javascript; charset=utf-8']],
@@ -88,6 +91,9 @@ createServer(async (req, res) => {
   try {
     const path = new URL(req.url, 'http://localhost');
     if (req.method === 'GET' && path.pathname === '/healthz') return send(res, 200, { ok: true });
+    if (req.method === 'GET' && path.pathname === '/api/stats') {
+      return send(res, 200, { servers: await getServerStats() });
+    }
     if (req.method === 'GET' && path.pathname === '/api/services') {
       let snapshot;
       try {
