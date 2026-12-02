@@ -184,14 +184,20 @@ const logos = new Map([
 ]);
 logos.set("immich", "immich");
 
+const iconColors = ["teal", "plum", "blue", "rust", "rose", "olive", "slate", "violet"];
+
+function defaultIconColor(service) {
+  return [...service.id].reduce((hash, letter) => (hash * 31 + letter.codePointAt(0)) >>> 0, 0) % 4;
+}
+
 function iconFor(service) {
   const icon = element("span", "icon");
   icon.setAttribute("aria-hidden", "true");
   const source = [service.image, service.name].filter(Boolean).join(" ").toLowerCase();
   const logo = [...logos].find(([name]) => new RegExp(`(?:^|[^a-z0-9])${name}(?:$|[^a-z0-9])`).test(source))?.[1];
+  if (service.iconColor != null) icon.classList.add(iconColors[service.iconColor]);
   function fallback() {
-    const colorIndex = [...service.id].reduce((hash, letter) => (hash * 31 + letter.codePointAt(0)) >>> 0, 0) % 4;
-    icon.className = "icon " + ["teal", "plum", "blue", "rust"][colorIndex];
+    icon.classList.add(iconColors[service.iconColor ?? defaultIconColor(service)]);
     icon.textContent = Array.from(serviceName(service).trim())[0]?.toUpperCase() || "?";
   }
   if (logo) {
@@ -215,6 +221,26 @@ async function savePreferences(service, preference) {
   service.customName = preference.name;
   service.customUrl = preference.url;
   service.visible = preference.visible;
+  if (preference.iconColor !== undefined) service.iconColor = preference.iconColor;
+}
+
+async function rerollColor(service, button) {
+  if (busy) return;
+  const current = service.iconColor ?? defaultIconColor(service);
+  const candidate = Math.floor(Math.random() * (iconColors.length - 1));
+  const iconColor = candidate >= current ? candidate + 1 : candidate;
+  setBusy(true);
+  showError();
+  try {
+    await savePreferences(service, { name: service.customName || "", url: service.customUrl || "",
+      visible: service.visible !== false, iconColor });
+    button.replaceChildren(iconFor(service));
+    editStatus.textContent = serviceName(service) + " icon color changed.";
+  } catch (error) {
+    showError(`Could not change icon color. ${error.message}`);
+  } finally {
+    setBusy(false);
+  }
 }
 
 function applyVisibility(tile, badge, shown) {
@@ -272,6 +298,14 @@ function render() {
       tile.addEventListener("click", () => toggleVisibility(service, tile, badge));
 
       item.className = "editable";
+      const color = element("button", "tile-color");
+      color.type = "button";
+      color.title = "Randomize icon color";
+      color.setAttribute("aria-label", `Randomize icon color for ${name}`);
+      color.append(iconFor(service));
+      color.addEventListener("click", () => rerollColor(service, color));
+      item.append(color);
+      tile.append(element("span", "icon-space"));
       const pencil = element("button", "tile-pencil");
       pencil.type = "button";
       pencil.dataset.service = service.id;
@@ -285,7 +319,8 @@ function render() {
       tile.target = "_blank";
       tile.rel = "noopener noreferrer";
     }
-    tile.append(iconFor(service), element("span", "name", name));
+    if (!editing) tile.append(iconFor(service));
+    tile.append(element("span", "name", name));
     if (editing && service.server) tile.append(element("small", "", service.server));
     else if (!url) tile.append(element("small", "", "No link"));
     else if (names.get(name.toLowerCase()) > 1 && service.server) tile.append(element("small", "", service.server));

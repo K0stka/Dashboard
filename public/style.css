@@ -128,7 +128,6 @@ button.tile small {
   line-height: 1rem;
 }
 button.tile:hover { background: #303543; border-color: #687ba9; }
-button.tile[data-shown="false"] .icon { opacity: .48; }
 .eye {
   width: 18px;
   height: 18px;
@@ -220,3 +219,23 @@ button.tile[data-shown="false"] .icon { opacity: .48; }
   .server-metrics { gap: 8px; }
   .sparkline { height: 18px; }
 }
+
+.icon.rose { background: #482e3b; color: #ffc0d9; }
+.icon.olive { background: #3a3b28; color: #e2e8a4; }
+.icon.slate { background: #293d45; color: #afe0ed; }
+.icon.violet { background: #353251; color: #d3c7ff; }
+.tile-color {
+  position: absolute;
+  top: 13px;
+  left: 50%;
+  translate: -50% 0;
+  display: grid;
+  padding: 0;
+  border: 0;
+  border-radius: 20%;
+  background: transparent;
+  cursor: pointer;
+}
+.tile-color:hover { outline: 1px solid #a9bcff; outline-offset: 3px; }
+.tile-color:active { scale: .96; }
+button.tile[data-shown="false"] ~ .tile-color .icon { opacity: .48; }

@@ -111,6 +111,7 @@ createServer(async (req, res) => {
           visible: saved?.visible ?? Boolean(service.url),
           customName: saved?.name ?? '',
           customUrl: saved?.url ?? '',
+          iconColor: saved?.iconColor ?? null,
         };
       });
       return send(res, 200, { services, updatedAt: new Date(snapshot.time).toISOString() });
@@ -126,6 +127,10 @@ createServer(async (req, res) => {
           typeof value.name !== 'string' || typeof value.url !== 'string') {
         return send(res, 400, { error: 'A service, visibility, name and URL are required.' });
       }
+      const { iconColor } = value;
+      if (iconColor !== undefined && (!Number.isInteger(iconColor) || iconColor < 0 || iconColor >= 8)) {
+        return send(res, 400, { error: 'Invalid icon color.' });
+      }
       const name = value.name.trim();
       const url = value.url.trim();
       if (name.length > 120 || url.length > 2048 || !validUrl(url)) {
@@ -135,7 +140,10 @@ createServer(async (req, res) => {
         return send(res, 404, { error: 'Refresh to load this service before editing it.' });
       }
 
-      const next = new Map(preferences).set(value.id, { visible: value.visible, name, url });
+      const saved = preferences.get(value.id);
+      const next = new Map(preferences).set(value.id, { ...saved, visible: value.visible, name, url,
+        ...(iconColor === undefined ? {} : { iconColor }),
+      });
       const temporaryPath = statePath + '.tmp';
       writeFileSync(temporaryPath, JSON.stringify(Object.fromEntries(next)), { mode: 0o600 });
       renameSync(temporaryPath, statePath);
