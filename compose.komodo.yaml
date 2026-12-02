@@ -1,6 +1,6 @@
 services:
   dashboard:
-    image: homelab-dashboard:local
+    image: dashboard:local
     restart: unless-stopped
     environment:
       KOMODO_URL: ${KOMODO_URL}
