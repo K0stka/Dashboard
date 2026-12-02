@@ -2,7 +2,7 @@
 
 # Dashboard
 
-A private service launcher for running containers in Komodo. Search by service or server name. In **Manage services**, choose what appears and override the imported name or launch URL. Clear either field to restore its default. Services with published TCP ports appear by default. Services without a published port are available in Manage services for manual linking. When several ports are available, the lowest host port is the default and the other ports are offered as URL suggestions.
+A private service launcher for running containers in Komodo. Search by service or server name. In **Manage services**, choose what appears and override the imported name or launch URL. Clear either field to restore its default. Services with published TCP ports appear by default. Edit mode shows services for which Komodo reports a reachable published TCP port. When several ports are available, the lowest host port is the default and the other ports are offered as URL suggestions.
 
 The default URLs use `http://byttorrent.pancake-ghost.ts.net:{port}` on BytTorrent and `http://vps.pancake-ghost.ts.net:{port}` on K0stkaVPS. Set `KOMODO_SERVERS` to a JSON object mapping different Komodo server names to URL templates if needed.
 

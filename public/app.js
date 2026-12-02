@@ -77,12 +77,6 @@ function settings(service) {
   const defaultUrl = service.url || "";
   const name = field("Display name", serviceName(service), defaultName);
   const url = field("Launch link", service.customUrl || defaultUrl, defaultUrl || "Enter a URL");
-  if (!defaultUrl) {
-    const hint = element("span", "field-hint", "Komodo reports no reachable published TCP port for this service. Enter a link manually.");
-    hint.id = "launch-link-hint";
-    url.input.setAttribute("aria-describedby", hint.id);
-    url.wrapper.append(hint);
-  }
   url.input.inputMode = "url";
   url.input.autocapitalize = "none";
   url.input.spellcheck = false;
@@ -242,7 +236,7 @@ async function toggleVisibility(service, tile, badge) {
 function render() {
   const query = search.value.trim().toLowerCase();
   const matches = services.filter(service => editing
-    ? [serviceName(service), service.name, service.server].some(value => value?.toLowerCase().includes(query))
+    ? Boolean(service.url) && [serviceName(service), service.name, service.server].some(value => value?.toLowerCase().includes(query))
     : service.visible !== false);
   const names = new Map();
   for (const service of matches) {
@@ -251,7 +245,8 @@ function render() {
   }
   state.hidden = matches.length > 0;
   state.textContent = !loaded ? busy ? "Loading services…" : "Service list unavailable."
-    : editing ? "No services match your search." : "No visible services. Use Edit to add some.";
+    : editing ? (query ? "No services match your search." : "No services have a published launch port.")
+      : "No visible services. Use Edit to add some.";
   const fragment = document.createDocumentFragment();
   for (const service of matches) {
     const item = document.createElement("li");
