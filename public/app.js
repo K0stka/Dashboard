@@ -3,9 +3,9 @@
 const search = document.querySelector("#search");
 const manage = document.querySelector("#manage");
 const editor = document.querySelector("#editor");
-const launcher = document.querySelector("#launcher");
+const dialog = new A11yDialog(editor);
+const background = document.querySelectorAll(".top, #launcher");
 const editStatus = document.querySelector("#edit-status");
-const editorHeading = document.querySelector("#editor-heading");
 const closeEditor = document.querySelector("#close-editor");
 const toolbar = document.querySelector("#edit-toolbar");
 const settingsPanel = document.querySelector("#service-settings");
@@ -100,7 +100,7 @@ function settings(service) {
   save.setAttribute("aria-label", `Save changes for ${serviceName(service)}`);
   const feedback = element("span", "feedback");
   feedback.setAttribute("role", "status");
-  actions.append(save, feedback);
+  actions.append(save);
   const reset = element("button", "quiet", "Use defaults");
   reset.type = "button";
   reset.addEventListener("click", () => {
@@ -110,8 +110,8 @@ function settings(service) {
     feedback.textContent = "";
     name.input.focus();
   });
-  actions.insertBefore(reset, feedback);
-  form.append(name.wrapper, url.wrapper, actions);
+  actions.insertBefore(reset, save);
+  form.append(name.wrapper, url.wrapper, actions, feedback);
 
   function readValues() {
     return { name: name.input.value.trim(), url: url.input.value.trim(), visible: service.visible !== false };
@@ -266,7 +266,7 @@ function render() {
       pencil.title = "Edit " + name;
       pencil.setAttribute("aria-label", "Edit " + name);
       pencil.append(element("span", "pencil"));
-      pencil.addEventListener("click", () => openSettings(service));
+      pencil.addEventListener("click", event => openSettings(service, event));
       item.append(pencil);
     } else if (url) {
       tile.href = url.href;
@@ -283,25 +283,22 @@ function render() {
   list.replaceChildren(fragment);
 }
 
-function openSettings(service) {
+function openSettings(service, event) {
   if (busy) return;
   selectedId = service.id;
   const title = element("div", "settings-title");
   const identity = element("div", "settings-identity");
   identity.append(element("h3", "", serviceName(service)),
-    element("p", "settings-meta", [service.server, service.name].filter(Boolean).join(" · ")));
+    element("p", "settings-meta", [service.server, service.customName ? service.name : ""].filter(Boolean).join(" · ")));
   title.append(iconFor(service), identity);
   settingsPanel.replaceChildren(title, settings(service));
-  launcher.hidden = true;
-  manage.hidden = true;
-  editor.hidden = false;
-  editorHeading.focus();
+  dialog.show(event);
+  for (const section of background) section.inert = true;
+  document.documentElement.classList.add("editor-open");
 }
 
 function closeSettings() {
-  editor.hidden = true;
-  launcher.hidden = false;
-  manage.hidden = false;
+  dialog.hide();
   render();
   const pencil = [...list.querySelectorAll(".tile-pencil")].find(button => button.dataset.service === selectedId);
   (pencil || manage).focus();
@@ -337,7 +334,14 @@ manage.addEventListener("click", () => {
   search.value = "";
   render();
 });
-closeEditor.addEventListener("click", closeSettings);
+dialog.on("hide", event => {
+  if (busy) {
+    event.preventDefault();
+    return;
+  }
+  for (const section of background) section.inert = false;
+  document.documentElement.classList.remove("editor-open");
+});
 search.addEventListener("input", render);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) update(); });
 setInterval(() => { if (!document.hidden) update(); }, 60000);

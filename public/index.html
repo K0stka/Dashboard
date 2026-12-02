@@ -9,6 +9,7 @@
   <link rel="apple-touch-icon" href="/assets/icon-192.png">
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/style.css">
+  <script src="/vendor/a11y-dialog.js" defer></script>
   <script src="/app.js" defer></script>
 </head>
 <body>
@@ -26,10 +27,15 @@
     <p id="state" class="empty" role="status">Loading services…</p>
     <ul id="services" class="tiles" aria-label="Services" aria-busy="true"></ul>
   </main>
-  <main id="editor" hidden aria-labelledby="editor-heading">
-    <button id="close-editor" class="quiet" type="button">Back to services</button>
-    <h2 id="editor-heading" class="sr-only" tabindex="-1">Service settings</h2>
-    <section id="service-settings" class="service-settings" aria-label="Service settings"></section>
-  </main>
+  <div id="editor" aria-hidden="true" aria-labelledby="editor-heading">
+    <div class="editor-backdrop" data-a11y-dialog-hide aria-hidden="true"></div>
+    <div class="editor-dialog">
+      <header class="editor-header">
+        <h2 id="editor-heading">Edit service</h2>
+        <button id="close-editor" class="editor-close" type="button" aria-label="Close settings" data-a11y-dialog-hide autofocus>×</button>
+      </header>
+      <section id="service-settings" class="service-settings" aria-label="Service settings"></section>
+    </div>
+  </div>
 </body>
 </html>

@@ -8,5 +8,8 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test"
+  },
+  "dependencies": {
+    "a11y-dialog": "8.1.5"
   }
 }

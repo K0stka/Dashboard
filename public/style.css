@@ -68,16 +68,39 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--focus); 
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 8px; }
 }
 
-#editor { width: min(460px, calc(100% - 32px)); margin-top: clamp(16px, 5vw, 56px); }
+html.editor-open { overflow: hidden; }
+#editor { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; padding: 16px; }
+#editor[aria-hidden="true"] { display: none; }
+.editor-backdrop { position: absolute; inset: 0; background: #0c0d12b8; }
+.editor-dialog {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(440px, 100%);
+  max-height: calc(100dvh - 32px);
+  border: 1px solid #3b3e49;
+  border-radius: 20px;
+  overflow: hidden;
+  background: #22242b;
+  box-shadow: 0 24px 70px #08080b80;
+}
+.editor-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px 0 22px; }
+.editor-header h2 { margin: 0; color: var(--muted); font-size: .88rem; font-weight: 600; }
+.editor-close { width: 44px; height: 44px; border: 0; border-radius: 10px; background: transparent; color: var(--muted); font-size: 1.5rem; }
+.editor-close:hover { background: #ffffff10; color: #fff; }
 .quiet { min-height: 42px; padding: 0 12px; border: 1px solid #454755; border-radius: 8px; background: transparent; color: #e2e5f1; }
 .quiet:hover { background: #30323d; }
-.service-settings { padding: 20px; margin-top: 16px; border-radius: 16px; background: #23252b; }
+.service-settings { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 10px 22px 22px; }
 .service-settings h3 { margin: 0; overflow-wrap: anywhere; }
 .settings-meta { margin: 6px 0 20px; overflow-wrap: anywhere; }
-.settings { gap: 16px; }
+.settings { gap: 16px; margin-top: 22px; }
+.settings .actions { justify-content: flex-end; padding-top: 4px; }
+.settings .feedback:empty { display: none; }
 .field input { width: 100%; min-width: 0; }
-@media (max-width: 640px) {
-  .service-settings { padding: 16px; }
+@media (max-width: 540px) {
+  #editor { padding: 0; align-items: end; }
+  .editor-dialog { width: 100%; max-height: calc(100dvh - 16px); border-radius: 20px 20px 0 0; }
+  .service-settings { padding-bottom: max(22px, env(safe-area-inset-bottom)); }
 }
 
 .edit-toolbar { width: min(360px, 100%); margin: 0 auto 20px; }
