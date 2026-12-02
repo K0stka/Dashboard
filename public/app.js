@@ -19,6 +19,7 @@ let selectedControl = ".tile-pencil";
 let editing = false;
 let loaded = false;
 let busy = false;
+const serviceOrder = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
 
 function element(tag, className, value) {
   const node = document.createElement(tag);
@@ -392,7 +393,8 @@ function render() {
   const query = search.value.trim().toLowerCase();
   const matches = services.filter(service => editing
     ? Boolean(service.url) && [serviceName(service), service.name, service.server].some(value => value?.toLowerCase().includes(query))
-    : service.visible !== false);
+    : service.visible !== false)
+    .sort((a, b) => serviceOrder.compare(serviceName(a), serviceName(b)));
   const names = new Map();
   for (const service of matches) {
     const name = serviceName(service).toLowerCase();
