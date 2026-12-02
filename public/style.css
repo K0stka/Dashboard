@@ -28,8 +28,15 @@ button { cursor: pointer; }
   background: transparent;
   color: var(--muted);
 }
-.edit span { display: inline-block; font-size: 20px; }
-.edit[aria-pressed="false"] span { transform: scaleX(-1); }
+.pencil {
+  display: inline-block;
+  vertical-align: middle;
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  mask: url("/assets/ui/pencil.svg") center / contain no-repeat;
+  transform: scaleX(-1);
+}
 .edit:hover, .edit:focus-visible, .edit[aria-pressed="true"] { color: #b6c7ff; background: #23283b; }
 main { width: min(840px, calc(100% - 32px)); margin: clamp(18px, 7vw, 88px) auto 0; padding-bottom: 48px; }
 .tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 25px 16px; margin: 0; padding: 0; list-style: none; }
@@ -49,7 +56,7 @@ a.tile:hover { background: #ffffff08; }
 .settings { display: grid; gap: 12px; margin-top: 12px; }
 .field { display: grid; gap: 6px; }
 input:not([type="checkbox"]) { min-height: 42px; padding: 8px 12px; border-radius: 8px; border: 1px solid #474956; background: #1b1c22; color: inherit; }
-.visibility, .actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 9px; }
 input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--focus); }
 .save { min-height: 42px; padding-inline: 14px; border: 0; border-radius: 8px; background: #a5baff; color: #151c34; font-weight: 650; }
 .feedback { color: var(--muted); }
@@ -61,33 +68,14 @@ input[type="checkbox"] { width: 18px; height: 18px; accent-color: var(--focus); 
   .tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 8px; }
 }
 
-html.editor-open { overflow: hidden; }
-#editor { position: fixed; inset: 0; z-index: 1; display: grid; place-items: center; padding: 10px; }
-#editor[aria-hidden="true"] { display: none; }
-.editor-backdrop { position: absolute; inset: 0; background: #111219bb; }
-.editor-dialog {
-  position: relative;
-  width: min(480px, 100%);
-  max-height: calc(100dvh - 20px);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  border: 1px solid #40424a;
-  border-radius: 20px;
-  background: #202127;
-  color: #f5f5f7;
-  box-shadow: 0 24px 80px #08080b80;
-}
-.editor-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 21px; border-bottom: 1px solid #363740; }
-#editor h2 { margin: 0; font-size: 1.15rem; }
+#editor { width: min(460px, calc(100% - 32px)); margin-top: clamp(16px, 5vw, 56px); }
 .quiet { min-height: 42px; padding: 0 12px; border: 1px solid #454755; border-radius: 8px; background: transparent; color: #e2e5f1; }
 .quiet:hover { background: #30323d; }
-.service-settings { min-width: 0; min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 22px; }
+.service-settings { padding: 20px; margin-top: 16px; border-radius: 16px; background: #23252b; }
 .service-settings h3 { margin: 0; overflow-wrap: anywhere; }
 .settings-meta { margin: 6px 0 20px; overflow-wrap: anywhere; }
 .settings { gap: 16px; }
 .field input { width: 100%; min-width: 0; }
-.visibility { min-height: 46px; padding: 6px 10px; background: var(--tile); border-radius: 9px; }
 @media (max-width: 640px) {
   .service-settings { padding: 16px; }
 }
@@ -126,10 +114,27 @@ button.tile[data-shown="false"] .icon { opacity: .48; }
   mask: url("/assets/ui/eye.svg") center / contain no-repeat;
 }
 .eye.off { mask-image: url("/assets/ui/eye-off.svg"); }
-.eye.badge { position: absolute; top: 10px; right: 9px; color: #a9bcff; }
+.eye.badge { position: absolute; top: 12px; left: 9px; color: #a9bcff; pointer-events: none; }
 .eye.badge.off { color: #a9acb8; }
 .settings-title { display: flex; align-items: center; gap: 12px; }
 .settings-title .icon { width: 48px; flex: 0 0 48px; font-size: 1.4rem; }
 .settings-identity { min-width: 0; }
 .settings-title .settings-meta { margin: 4px 0 0; }
-#close-editor { font-size: 1.35rem; min-width: 42px; }
+
+.editable { position: relative; }
+.tile-pencil {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: #23252b;
+  color: #a9bcff;
+}
+.tile-pencil:hover, .tile-pencil:focus-visible { background: #303543; }
+.tile-pencil .pencil { width: 16px; height: 16px; }

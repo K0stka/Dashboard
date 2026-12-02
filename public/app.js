@@ -3,8 +3,9 @@
 const search = document.querySelector("#search");
 const manage = document.querySelector("#manage");
 const editor = document.querySelector("#editor");
-const dialog = new A11yDialog(editor);
-const background = document.querySelectorAll(".top, main");
+const launcher = document.querySelector("#launcher");
+const editStatus = document.querySelector("#edit-status");
+const editorHeading = document.querySelector("#editor-heading");
 const closeEditor = document.querySelector("#close-editor");
 const toolbar = document.querySelector("#edit-toolbar");
 const settingsPanel = document.querySelector("#service-settings");
@@ -12,7 +13,6 @@ const errorNotice = document.querySelector("#error");
 const state = document.querySelector("#state");
 const list = document.querySelector("#services");
 
-const drafts = new Map();
 let services = [];
 let selectedId;
 let editing = false;
@@ -73,10 +73,9 @@ function field(label, value, placeholder) {
 
 function settings(service) {
   const form = element("form", "settings");
-  const values = drafts.get(service.id) || {
+  const values = {
     name: service.customName || "",
     url: service.customUrl || "",
-    visible: service.visible !== false,
   };
   const name = field("Display name", values.name, service.name || String(service.id));
   const url = field("Launch link", values.url, safeUrl(service.url)?.href || "https://");
@@ -95,15 +94,6 @@ function settings(service) {
     url.wrapper.append(suggestions);
   }
 
-  const visibility = element("label", "visibility");
-  const visible = document.createElement("input");
-  visible.type = "checkbox";
-  visible.checked = values.visible;
-  const visibilityIcon = element("span", visible.checked ? "eye" : "eye off");
-  visibilityIcon.setAttribute("aria-hidden", "true");
-  visible.addEventListener("change", () => visibilityIcon.classList.toggle("off", !visible.checked));
-  visibility.append(visible, visibilityIcon, "Show on dashboard");
-
   const actions = element("div", "actions");
   const save = element("button", "save", "Save changes");
   save.type = "submit";
@@ -117,19 +107,17 @@ function settings(service) {
     name.input.value = "";
     url.input.value = "";
     url.input.removeAttribute("aria-invalid");
-    drafts.set(service.id, readValues());
     feedback.textContent = "";
     name.input.focus();
   });
   actions.insertBefore(reset, feedback);
-  form.append(visibility, name.wrapper, url.wrapper, actions);
+  form.append(name.wrapper, url.wrapper, actions);
 
   function readValues() {
-    return { name: name.input.value, url: url.input.value, visible: visible.checked };
+    return { name: name.input.value.trim(), url: url.input.value.trim(), visible: service.visible !== false };
   }
 
   form.addEventListener("input", () => {
-    drafts.set(service.id, readValues());
     url.input.removeAttribute("aria-invalid");
   });
   form.addEventListener("submit", async (event) => {
@@ -139,8 +127,6 @@ function settings(service) {
       return;
     }
     const preference = readValues();
-    preference.name = preference.name.trim();
-    preference.url = preference.url.trim();
     if (preference.url && !safeUrl(preference.url)) {
       feedback.dataset.error = "true";
       feedback.textContent = "Enter a full HTTP or HTTPS URL, or clear the field to restore the default.";
@@ -154,39 +140,29 @@ function settings(service) {
     setBusy(true);
     name.input.readOnly = true;
     url.input.readOnly = true;
-    visible.disabled = true;
+    save.disabled = true;
     reset.disabled = true;
     let saved = false;
     try {
-      const result = await request("/api/preferences", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ id: service.id, ...preference }),
-      });
-      if (result.ok !== true) throw new Error("The server did not confirm the save.");
+      await savePreferences(service, preference);
       saved = true;
-      service.customName = preference.name;
-      service.customUrl = preference.url;
-      service.visible = preference.visible;
-      drafts.delete(service.id);
     } catch (error) {
       feedback.dataset.error = "true";
       feedback.textContent = `Could not save changes. ${error.message}`;
     } finally {
       name.input.readOnly = false;
       url.input.readOnly = false;
-      visible.disabled = false;
+      save.disabled = false;
       reset.disabled = false;
       setBusy(false);
     }
     if (saved) {
-      dialog.hide();
-      render();
-      focusEditedTile();
+      closeSettings();
+      editStatus.textContent = "Changes saved.";
     }
   });
 
-  return { form };
+  return form;
 }
 
 const logos = new Map([
@@ -218,6 +194,41 @@ function iconFor(service) {
   return icon;
 }
 
+async function savePreferences(service, preference) {
+  const result = await request("/api/preferences", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ id: service.id, ...preference }),
+  });
+  if (result.ok !== true) throw new Error("The server did not confirm the save.");
+  service.customName = preference.name;
+  service.customUrl = preference.url;
+  service.visible = preference.visible;
+}
+
+function applyVisibility(tile, badge, shown) {
+  tile.dataset.shown = String(shown);
+  tile.setAttribute("aria-pressed", String(shown));
+  badge.classList.toggle("off", !shown);
+}
+
+async function toggleVisibility(service, tile, badge) {
+  if (busy) return;
+  const shown = service.visible === false;
+  setBusy(true);
+  showError();
+  applyVisibility(tile, badge, shown);
+  try {
+    await savePreferences(service, { name: service.customName || "", url: service.customUrl || "", visible: shown });
+    editStatus.textContent = serviceName(service) + (shown ? " shown." : " hidden.");
+  } catch (error) {
+    applyVisibility(tile, badge, !shown);
+    showError(`Could not change visibility. ${error.message}`);
+  } finally {
+    setBusy(false);
+  }
+}
+
 function render() {
   const query = search.value.trim().toLowerCase();
   const matches = services.filter(service => editing
@@ -240,14 +251,23 @@ function render() {
     if (editing) {
       const shown = service.visible !== false;
       tile.type = "button";
-      tile.dataset.service = service.id;
       tile.title = name;
-      tile.dataset.shown = String(shown);
-      tile.setAttribute("aria-label", `Edit ${name}, ${shown ? "shown" : "hidden"}`);
-      const badge = element("span", shown ? "eye badge" : "eye badge off");
+      tile.setAttribute("aria-label", `Show ${name} on dashboard`);
+      const badge = element("span", "eye badge");
       badge.setAttribute("aria-hidden", "true");
+      applyVisibility(tile, badge, shown);
       tile.append(badge);
-      tile.addEventListener("click", event => openSettings(service, event));
+      tile.addEventListener("click", () => toggleVisibility(service, tile, badge));
+
+      item.className = "editable";
+      const pencil = element("button", "tile-pencil");
+      pencil.type = "button";
+      pencil.dataset.service = service.id;
+      pencil.title = "Edit " + name;
+      pencil.setAttribute("aria-label", "Edit " + name);
+      pencil.append(element("span", "pencil"));
+      pencil.addEventListener("click", () => openSettings(service));
+      item.append(pencil);
     } else if (url) {
       tile.href = url.href;
       tile.target = "_blank";
@@ -257,13 +277,13 @@ function render() {
     if (editing && service.server) tile.append(element("small", "", service.server));
     else if (!url) tile.append(element("small", "", "No link"));
     else if (names.get(name.toLowerCase()) > 1 && service.server) tile.append(element("small", "", service.server));
-    item.append(tile);
+    item.prepend(tile);
     fragment.append(item);
   }
   list.replaceChildren(fragment);
 }
 
-function openSettings(service, event) {
+function openSettings(service) {
   if (busy) return;
   selectedId = service.id;
   const title = element("div", "settings-title");
@@ -271,10 +291,20 @@ function openSettings(service, event) {
   identity.append(element("h3", "", serviceName(service)),
     element("p", "settings-meta", [service.server, service.name].filter(Boolean).join(" · ")));
   title.append(iconFor(service), identity);
-  settingsPanel.replaceChildren(title, settings(service).form);
-  dialog.show(event);
-  for (const section of background) section.inert = true;
-  document.documentElement.classList.add("editor-open");
+  settingsPanel.replaceChildren(title, settings(service));
+  launcher.hidden = true;
+  manage.hidden = true;
+  editor.hidden = false;
+  editorHeading.focus();
+}
+
+function closeSettings() {
+  editor.hidden = true;
+  launcher.hidden = false;
+  manage.hidden = false;
+  render();
+  const pencil = [...list.querySelectorAll(".tile-pencil")].find(button => button.dataset.service === selectedId);
+  (pencil || manage).focus();
 }
 async function loadServices() {
   const data = await request("/api/services", { cache: "no-store" });
@@ -303,22 +333,11 @@ manage.addEventListener("click", () => {
   manage.setAttribute("aria-pressed", String(editing));
   manage.setAttribute("aria-label", editing ? "Finish editing" : "Edit services");
   manage.title = editing ? "Finish editing" : "Edit services";
-  manage.firstElementChild.textContent = editing ? "✓" : "✎";
+  manage.replaceChildren(editing ? "Done" : element("span", "pencil"));
   search.value = "";
   render();
 });
-function focusEditedTile() {
-  const tile = [...list.querySelectorAll("button[data-service]")].find(button => button.dataset.service === selectedId);
-  (tile || manage).focus();
-}
-dialog.on("hide", event => {
-  if (busy) {
-    event.preventDefault();
-    return;
-  }
-  for (const section of background) section.inert = false;
-  document.documentElement.classList.remove("editor-open");
-});
+closeEditor.addEventListener("click", closeSettings);
 search.addEventListener("input", render);
 document.addEventListener("visibilitychange", () => { if (!document.hidden) update(); });
 setInterval(() => { if (!document.hidden) update(); }, 60000);

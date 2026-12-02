@@ -1,8 +1,7 @@
 FROM node:24-alpine
 WORKDIR /app
 ENV NODE_ENV=production STATE_DIR=/data
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+COPY package.json ./
 COPY server.js komodo.js ./
 COPY public ./public
 COPY assets ./assets

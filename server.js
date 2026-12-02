@@ -41,13 +41,12 @@ const files = new Map([
   ['/', ['public/index.html', 'text/html; charset=utf-8']],
   ['/style.css', ['public/style.css', 'text/css; charset=utf-8']],
   ['/app.js', ['public/app.js', 'text/javascript; charset=utf-8']],
-  ['/vendor/a11y-dialog.js', ['node_modules/a11y-dialog/dist/a11y-dialog.min.js', 'text/javascript; charset=utf-8']],
   ['/manifest.webmanifest', ['public/manifest.webmanifest', 'application/manifest+json']],
   ...['icon-192.png', 'icon-512.png'].map(file => ['/assets/' + file, ['assets/' + file, 'image/png']]),
   ...readdirSync(new URL('assets/apps/', import.meta.url))
     .filter(file => file.endsWith('.png'))
     .map(file => ['/assets/apps/' + file, ['assets/apps/' + file, 'image/png']]),
-  ...['eye.svg', 'eye-off.svg'].map(file => ['/assets/ui/' + file, ['assets/ui/' + file, 'image/svg+xml']]),
+  ...['eye.svg', 'eye-off.svg', 'pencil.svg'].map(file => ['/assets/ui/' + file, ['assets/ui/' + file, 'image/svg+xml']]),
   ['/assets/icon.svg', ['assets/icon.svg', 'image/svg+xml']],
 ].map(([route, [file, type]]) => [route, [readFileSync(new URL(file, import.meta.url)), type]]));
 

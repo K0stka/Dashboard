@@ -23,7 +23,7 @@ The published port is bound to the BytTorrent Tailscale address. Anyone who can 
 
 ## Local development
 
-Use Node.js 24 and run `npm ci`. Set `KOMODO_URL`, `KOMODO_API_KEY`, and `KOMODO_API_SECRET` in the process environment or an ignored `.env` file and run `node --env-file=.env server.js`. The app uses port `8080` and stores preferences under `./data` by default. Override either with `PORT` or `STATE_DIR`.
+Use Node.js 24. Set `KOMODO_URL`, `KOMODO_API_KEY`, and `KOMODO_API_SECRET` in the process environment or an ignored `.env` file and run `node --env-file=.env server.js`. The app uses port `8080` and stores preferences under `./data` by default. Override either with `PORT` or `STATE_DIR`.
 
 Run `npm test` to verify discovery and preference handling against a mock Komodo API.
 
