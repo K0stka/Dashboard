@@ -218,3 +218,5 @@ button.tile[data-shown="false"] .icon { opacity: .48; }
   .server-metrics { gap: 8px; }
   .sparkline { height: 18px; }
 }
+
+.field-hint { color: var(--muted); font-size: .79rem; line-height: 1.4; }

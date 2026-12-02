@@ -76,7 +76,13 @@ function settings(service) {
   const defaultName = service.name || String(service.id);
   const defaultUrl = service.url || "";
   const name = field("Display name", serviceName(service), defaultName);
-  const url = field("Launch link", service.customUrl || defaultUrl, defaultUrl || "https://");
+  const url = field("Launch link", service.customUrl || defaultUrl, defaultUrl || "Enter a URL");
+  if (!defaultUrl) {
+    const hint = element("span", "field-hint", "Komodo reports no reachable published TCP port for this service. Enter a link manually.");
+    hint.id = "launch-link-hint";
+    url.input.setAttribute("aria-describedby", hint.id);
+    url.wrapper.append(hint);
+  }
   url.input.inputMode = "url";
   url.input.autocapitalize = "none";
   url.input.spellcheck = false;
