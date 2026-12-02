@@ -239,3 +239,31 @@ button.tile:hover { background: #303543; border-color: #687ba9; }
 .tile-color:hover { outline: 1px solid #a9bcff; outline-offset: 3px; }
 .tile-color:active { scale: .96; }
 button.tile[data-shown="false"] ~ .tile-color .icon { opacity: .48; }
+
+.icon { grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; }
+.icon img { display: block; }
+.editable { display: grid; }
+.editable > .tile, .editable > .tile-color { grid-area: 1 / 1; }
+.editable > .tile-color {
+  position: relative;
+  inset: auto;
+  translate: none;
+  justify-self: center;
+  align-self: start;
+  margin-top: 13px;
+}
+.icon-preview { display: grid; justify-items: center; }
+.icon-color-field { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.icon-settings input[type="color"] { width: 56px; padding: 3px; cursor: pointer; }
+.icon-settings input[type="file"] { font-size: .86rem; }
+.icon-settings input[type="file"]::file-selector-button {
+  margin-right: 8px;
+  padding: 4px 7px;
+  border: 0;
+  border-radius: 4px;
+  background: #363b53;
+  color: #f5f5f7;
+  font: inherit;
+  cursor: pointer;
+}
+.upload-hint { color: var(--muted); font-size: .8rem; }

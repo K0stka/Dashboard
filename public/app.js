@@ -15,6 +15,7 @@ const list = document.querySelector("#services");
 
 let services = [];
 let selectedId;
+let selectedControl = ".tile-pencil";
 let editing = false;
 let loaded = false;
 let busy = false;
@@ -185,9 +186,23 @@ const logos = new Map([
 logos.set("immich", "immich");
 
 const iconColors = ["teal", "plum", "blue", "rust", "rose", "olive", "slate", "violet"];
+const palette = ["#263e3a", "#393148", "#293950", "#48362e", "#482e3b", "#3a3b28", "#293d45", "#353251"];
 
 function defaultIconColor(service) {
   return [...service.id].reduce((hash, letter) => (hash * 31 + letter.codePointAt(0)) >>> 0, 0) % 4;
+}
+
+function applyIconColor(icon, color) {
+  if (typeof color === "number" && iconColors[color]) {
+    icon.classList.add(iconColors[color]);
+  } else if (typeof color === "string" && /^#[0-9a-f]{6}$/i.test(color)) {
+    icon.style.backgroundColor = color;
+    const [red, green, blue] = color.slice(1).match(/../g).map(channel => {
+      const value = Number.parseInt(channel, 16) / 255;
+      return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+    });
+    icon.style.color = 0.2126 * red + 0.7152 * green + 0.0722 * blue > 0.179 ? "#111" : "#fff";
+  }
 }
 
 function iconFor(service) {
@@ -195,17 +210,18 @@ function iconFor(service) {
   icon.setAttribute("aria-hidden", "true");
   const source = [service.image, service.name].filter(Boolean).join(" ").toLowerCase();
   const logo = [...logos].find(([name]) => new RegExp(`(?:^|[^a-z0-9])${name}(?:$|[^a-z0-9])`).test(source))?.[1];
-  if (service.iconColor != null) icon.classList.add(iconColors[service.iconColor]);
   function fallback() {
-    icon.classList.add(iconColors[service.iconColor ?? defaultIconColor(service)]);
+    applyIconColor(icon, service.iconColor ?? defaultIconColor(service));
     icon.textContent = Array.from(serviceName(service).trim())[0]?.toUpperCase() || "?";
   }
-  if (logo) {
+  applyIconColor(icon, service.iconColor);
+  const imageSource = service.iconImage || (logo ? "/assets/apps/" + logo + ".png" : "");
+  if (imageSource) {
     const image = document.createElement("img");
     image.alt = "";
     image.loading = "lazy";
     image.addEventListener("error", fallback, { once: true });
-    image.src = "/assets/apps/" + logo + ".png";
+    image.src = imageSource;
     icon.append(image);
   } else fallback();
   return icon;
@@ -222,25 +238,131 @@ async function savePreferences(service, preference) {
   service.customUrl = preference.url;
   service.visible = preference.visible;
   if (preference.iconColor !== undefined) service.iconColor = preference.iconColor;
+  if (preference.iconImage !== undefined) service.iconImage = preference.iconImage;
 }
 
-async function rerollColor(service, button) {
-  if (busy) return;
-  const current = service.iconColor ?? defaultIconColor(service);
-  const candidate = Math.floor(Math.random() * (iconColors.length - 1));
-  const iconColor = candidate >= current ? candidate + 1 : candidate;
-  setBusy(true);
-  showError();
-  try {
-    await savePreferences(service, { name: service.customName || "", url: service.customUrl || "",
-      visible: service.visible !== false, iconColor });
-    button.replaceChildren(iconFor(service));
-    editStatus.textContent = serviceName(service) + " icon color changed.";
-  } catch (error) {
-    showError(`Could not change icon color. ${error.message}`);
-  } finally {
-    setBusy(false);
+const uploadTypes = new Map([
+  ["png", "image/png"], ["svg", "image/svg+xml"], ["jpg", "image/jpeg"], ["jpeg", "image/jpeg"],
+]);
+
+async function readIcon(file) {
+  const type = uploadTypes.get(file.name.split(".").at(-1)?.toLowerCase());
+  if (!type) throw new Error("Choose a PNG, SVG, or JPEG image.");
+  if (file.size === 0 || file.size > 256 * 1024) throw new Error("Choose an image up to 256 KB.");
+  const data = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.addEventListener("load", () => resolve(reader.result));
+    reader.addEventListener("error", () => reject(new Error("Could not read the image.")));
+    reader.readAsDataURL(new Blob([file], { type }));
+  });
+  const image = new Image();
+  image.src = data;
+  await image.decode().catch(() => { throw new Error("The selected file is not a readable image."); });
+  return data;
+}
+
+function iconSettings(service) {
+  const form = element("form", "settings icon-settings");
+  const preview = element("div", "icon-preview");
+  const colorField = element("label", "icon-color-field", "Background color");
+  const color = document.createElement("input");
+  color.type = "color";
+  colorField.append(color);
+  const uploadField = element("label", "field", "Custom image");
+  const file = document.createElement("input");
+  file.type = "file";
+  file.accept = ".png,.svg,.jpg,.jpeg,image/png,image/svg+xml,image/jpeg";
+  uploadField.append(file, element("span", "upload-hint", "PNG, SVG or JPEG · up to 256 KB"));
+  const reset = element("button", "quiet", "Use defaults");
+  reset.type = "button";
+  const save = element("button", "save", "Save icon");
+  save.type = "submit";
+  const actions = element("div", "actions");
+  actions.append(reset, save);
+  const feedback = element("p", "feedback");
+  feedback.setAttribute("role", "status");
+  form.append(preview, colorField, uploadField, actions, feedback);
+  let iconColor = service.iconColor;
+  let iconImage = service.iconImage;
+  let readVersion = 0;
+
+  function updatePreview() {
+    const icon = iconFor({ ...service, iconColor, iconImage });
+    preview.replaceChildren(icon);
   }
+
+  function updatePicker() {
+    if (typeof iconColor === "string") {
+      color.value = iconColor;
+    } else {
+      const icon = preview.firstElementChild;
+      const defaultIndex = iconColors.findIndex(name => icon.classList.contains(name));
+      color.value = palette[defaultIndex] || "#27292f";
+    }
+  }
+
+  updatePreview();
+  updatePicker();
+  color.addEventListener("input", () => {
+    iconColor = color.value;
+    updatePreview();
+  });
+  file.addEventListener("change", async () => {
+    const selected = file.files[0];
+    if (!selected) return;
+    const version = ++readVersion;
+    save.disabled = true;
+    feedback.textContent = "";
+    try {
+      const data = await readIcon(selected);
+      if (version !== readVersion) return;
+      iconImage = data;
+      updatePreview();
+    } catch (error) {
+      if (version === readVersion) {
+        feedback.dataset.error = "true";
+        feedback.textContent = error.message;
+        file.value = "";
+      }
+    } finally {
+      if (version === readVersion) save.disabled = false;
+    }
+  });
+  reset.addEventListener("click", () => {
+    readVersion++;
+    iconColor = null;
+    iconImage = null;
+    file.value = "";
+    save.disabled = false;
+    feedback.textContent = "";
+    updatePreview();
+    updatePicker();
+  });
+  form.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (busy || save.disabled) return;
+    setBusy(true);
+    for (const control of [color, file, save, reset]) control.disabled = true;
+    feedback.dataset.error = "false";
+    feedback.textContent = "Saving…";
+    let saved = false;
+    try {
+      await savePreferences(service, { name: service.customName || "", url: service.customUrl || "",
+        visible: service.visible !== false, iconColor, iconImage });
+      saved = true;
+    } catch (error) {
+      feedback.dataset.error = "true";
+      feedback.textContent = `Could not save icon. ${error.message}`;
+    } finally {
+      setBusy(false);
+      for (const control of [color, file, save, reset]) control.disabled = false;
+    }
+    if (saved) {
+      closeSettings();
+      editStatus.textContent = serviceName(service) + " icon updated.";
+    }
+  });
+  return form;
 }
 
 function applyVisibility(tile, badge, shown) {
@@ -300,10 +422,11 @@ function render() {
       item.className = "editable";
       const color = element("button", "tile-color");
       color.type = "button";
-      color.title = "Randomize icon color";
-      color.setAttribute("aria-label", `Randomize icon color for ${name}`);
+      color.title = "Customize icon";
+      color.dataset.service = service.id;
+      color.setAttribute("aria-label", `Customize icon for ${name}`);
       color.append(iconFor(service));
-      color.addEventListener("click", () => rerollColor(service, color));
+      color.addEventListener("click", event => openSettings(service, event, true));
       item.append(color);
       tile.append(element("span", "icon-space"));
       const pencil = element("button", "tile-pencil");
@@ -330,15 +453,17 @@ function render() {
   list.replaceChildren(fragment);
 }
 
-function openSettings(service, event) {
+function openSettings(service, event, customIcon = false) {
   if (busy) return;
   selectedId = service.id;
+  selectedControl = customIcon ? ".tile-color" : ".tile-pencil";
+  document.querySelector("#editor-heading").textContent = customIcon ? "Customize icon" : "Edit service";
   const title = element("div", "settings-title");
   const identity = element("div", "settings-identity");
   identity.append(element("h3", "", serviceName(service)),
     element("p", "settings-meta", [service.server, service.customName ? service.name : ""].filter(Boolean).join(" · ")));
   title.append(iconFor(service), identity);
-  settingsPanel.replaceChildren(title, settings(service));
+  settingsPanel.replaceChildren(title, customIcon ? iconSettings(service) : settings(service));
   dialog.show(event);
   for (const section of background) section.inert = true;
   document.documentElement.classList.add("editor-open");
@@ -347,7 +472,7 @@ function openSettings(service, event) {
 function closeSettings() {
   dialog.hide();
   render();
-  const pencil = [...list.querySelectorAll(".tile-pencil")].find(button => button.dataset.service === selectedId);
+  const pencil = [...list.querySelectorAll(selectedControl)].find(button => button.dataset.service === selectedId);
   (pencil || manage).focus();
 }
 async function loadServices() {
