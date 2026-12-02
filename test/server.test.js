@@ -75,12 +75,35 @@ test('discovers running containers and restores preferences after restart', asyn
   assert.equal(media.url, 'http://byttorrent.pancake-ghost.ts.net:8080');
   assert.deepEqual(media.ports, [8080, 8081]);
   assert.equal(media.visible, true);
+  assert.equal(media.iconColor, null);
+  assert.equal(media.iconImage, null);
   assert.equal(remote.server, 'K0stkaVPS');
   assert.equal(remote.visible, false);
   assert.notEqual(media.id, remote.id);
   assert.equal((await save({ id: media.id, name: '', url: 'javascript:alert(1)', visible: true })).status, 400);
   const preference = { id: media.id, name: 'My Media', url: 'https://media.example.test/', visible: false };
+  assert.equal((await save({ ...preference, iconColor: 7 })).status, 200);
+  assert.equal((await services())[0].iconColor, 7);
+  const dataUrl = (type, content) => 'data:image/' + type + ';base64,' + Buffer.from(content).toString('base64');
+  const svg = '<svg xmlns="http://www.w3.org/2000/svg"/>';
+  const maxBytes = 256 * 1024;
+  const iconImage = dataUrl('svg+xml', svg.padStart(maxBytes, ' '));
+  assert.equal((await save({ ...preference, iconColor: '#12abEF', iconImage })).status, 200);
+  for (const invalidImage of [
+    dataUrl('svg+xml', svg.padStart(maxBytes + 1, ' ')),
+    dataUrl('svg+xml', '<html/>'),
+    dataUrl('png', svg),
+    dataUrl('jpeg', svg),
+    dataUrl('gif', 'GIF89a'),
+    'data:image/png;base64,AB==',
+  ]) {
+    assert.equal((await save({ ...preference, iconImage: invalidImage })).status, 400);
+  }
+  assert.equal((await save({ ...preference, iconColor: '#abc' })).status, 400);
   assert.equal((await save(preference)).status, 200);
+  const page = await fetch(address);
+  assert.equal(page.headers.get('content-security-policy'),
+    "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'");
 
   await stop();
   await start();
@@ -89,11 +112,17 @@ test('discovers running containers and restores preferences after restart', asyn
   assert.equal(saved.customName, preference.name);
   assert.equal(saved.customUrl, preference.url);
   assert.equal(saved.visible, false);
+  assert.equal(saved.iconColor, '#12abEF');
+  assert.equal(saved.iconImage, iconImage);
   assert.equal(untouched.customName, '');
-  assert.equal((await save({ ...preference, name: '', url: '', visible: true })).status, 200);
+  assert.equal((await save({
+    ...preference, name: '', url: '', visible: true, iconColor: null, iconImage: null,
+  })).status, 200);
   const [restored] = await services();
   assert.equal(restored.customName, '');
   assert.equal(restored.customUrl, '');
   assert.equal(restored.url, media.url);
   assert.equal(restored.visible, true);
+  assert.equal(restored.iconColor, null);
+  assert.equal(restored.iconImage, null);
 });

@@ -62,19 +62,64 @@ function send(res, status, value) {
   res.end(JSON.stringify(value));
 }
 
+const maxIconImageBytes = 256 * 1024;
+const maxIconImageBase64Length = 4 * Math.ceil(maxIconImageBytes / 3);
+const maxPreferenceBodyBytes = 8192 + 'data:image/svg+xml;base64,'.length + maxIconImageBase64Length;
+
 async function body(req) {
   const chunks = [];
   let size = 0;
   for await (const chunk of req) {
     size += chunk.length;
-    if (size <= 8192) chunks.push(chunk);
+    if (size <= maxPreferenceBodyBytes) chunks.push(chunk);
   }
-  if (size > 8192) return null;
+  if (size > maxPreferenceBodyBytes) return null;
   try {
     return JSON.parse(Buffer.concat(chunks).toString('utf8'));
   } catch {
     return null;
   }
+}
+
+function validIconColor(value) {
+  return value == null ||
+    (Number.isInteger(value) && value >= 0 && value < 8) ||
+    (typeof value === 'string' && value.length === 7 && /^#[0-9a-f]{6}$/i.test(value));
+}
+
+function validIconImage(value) {
+  if (value == null) return true;
+  if (typeof value !== 'string') return false;
+  const match = /^data:image\/(png|jpeg|svg\+xml);base64,([A-Za-z0-9+/]+={0,2})$/.exec(value);
+  if (!match || match[0].length !== value.length || match[2].length > maxIconImageBase64Length) {
+    return false;
+  }
+  const [, type, encoded] = match;
+  const bytes = Buffer.from(encoded, 'base64');
+  if (bytes.length > maxIconImageBytes || bytes.toString('base64') !== encoded) return false;
+  if (type === 'png') return bytes.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
+  if (type === 'jpeg') {
+    return bytes.subarray(0, 3).toString('hex') === 'ffd8ff' &&
+      bytes.subarray(-2).toString('hex') === 'ffd9';
+  }
+  // SVG data is only returned in JSON for use as an image, never as a document.
+  let svg;
+  try {
+    svg = new TextDecoder('utf-8', { fatal: true }).decode(bytes).trimStart();
+  } catch {
+    return false;
+  }
+  if (svg.startsWith('<?xml')) {
+    const end = svg.indexOf('?>');
+    if (end === -1) return false;
+    svg = svg.slice(end + 2).trimStart();
+  }
+  while (svg.startsWith('<!--')) {
+    const end = svg.indexOf('-->');
+    if (end === -1) return false;
+    svg = svg.slice(end + 3).trimStart();
+  }
+  return /^<svg(?=[\s/>])/.test(svg);
 }
 
 function validUrl(value) {
@@ -90,7 +135,7 @@ function validUrl(value) {
 createServer(async (req, res) => {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
-  res.setHeader('Content-Security-Policy', "default-src 'self'; base-uri 'none'; frame-ancestors 'none'");
+  res.setHeader('Content-Security-Policy', "default-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'");
   try {
     const path = new URL(req.url, 'http://localhost');
     if (req.method === 'GET' && path.pathname === '/healthz') return send(res, 200, { ok: true });
@@ -112,6 +157,7 @@ createServer(async (req, res) => {
           customName: saved?.name ?? '',
           customUrl: saved?.url ?? '',
           iconColor: saved?.iconColor ?? null,
+          iconImage: saved?.iconImage ?? null,
         };
       });
       return send(res, 200, { services, updatedAt: new Date(snapshot.time).toISOString() });
@@ -127,9 +173,12 @@ createServer(async (req, res) => {
           typeof value.name !== 'string' || typeof value.url !== 'string') {
         return send(res, 400, { error: 'A service, visibility, name and URL are required.' });
       }
-      const { iconColor } = value;
-      if (iconColor !== undefined && (!Number.isInteger(iconColor) || iconColor < 0 || iconColor >= 8)) {
+      const { iconColor, iconImage } = value;
+      if (!validIconColor(iconColor)) {
         return send(res, 400, { error: 'Invalid icon color.' });
+      }
+      if (!validIconImage(iconImage)) {
+        return send(res, 400, { error: 'Use a PNG, JPEG or SVG image up to 256 KiB.' });
       }
       const name = value.name.trim();
       const url = value.url.trim();
@@ -143,6 +192,7 @@ createServer(async (req, res) => {
       const saved = preferences.get(value.id);
       const next = new Map(preferences).set(value.id, { ...saved, visible: value.visible, name, url,
         ...(iconColor === undefined ? {} : { iconColor }),
+        ...(iconImage === undefined ? {} : { iconImage }),
       });
       const temporaryPath = statePath + '.tmp';
       writeFileSync(temporaryPath, JSON.stringify(Object.fromEntries(next)), { mode: 0o600 });
