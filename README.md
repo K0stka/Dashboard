@@ -8,7 +8,7 @@ The default URLs use `http://byttorrent.pancake-ghost.ts.net:{port}` on BytTorre
 
 ## Komodo deployment
 
-The `dashboard` stack on BytTorrent loads `compose.komodo.yaml` from the linked `Dashboard` Komodo repository. Run the **Update Dashboard** procedure to build the local image from the repository's `Dockerfile` on BytTorrent and then deploy the stack. KomodoCI runs this procedure after a push to `main`.
+The `dashboard` stack on BytTorrent loads `compose.komodo.yaml` from the linked `Dashboard` Komodo repository. Enable **Run build** and disable **Auto pull** so the stack builds the local image from the repository's `Dockerfile` on BytTorrent. KomodoCI deploys the stack directly after a push to `main`.
 
 Set the following in the stack environment. The two values in double brackets are Komodo secret variables. Use a dedicated API identity with read access to each inventoried server.
 

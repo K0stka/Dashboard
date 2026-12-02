@@ -1,6 +1,7 @@
 services:
   dashboard:
     image: dashboard:local
+    build: .
     restart: unless-stopped
     environment:
       KOMODO_URL: ${KOMODO_URL}
